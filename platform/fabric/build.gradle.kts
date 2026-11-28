@@ -38,7 +38,7 @@ dependencies {
     compileOnly(libs.actions)
     compileOnly(libs.jetbrains.annotations)
     compileOnly("com.google.guava:guava:31.1-jre")
-    compileOnly("com.google.code.gson:gson:2.8.9")
+    compileOnly("com.google.code.gson:gson:2.15.0")
     compileOnly(libs.fastutil)
     compileOnly(libs.hikari)
     compileOnly(libs.mongodb)

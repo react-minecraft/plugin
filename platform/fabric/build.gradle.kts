@@ -37,7 +37,7 @@ dependencies {
     compileOnly(libs.textserializer.legacy)
     compileOnly(libs.actions)
     compileOnly(libs.jetbrains.annotations)
-    compileOnly("com.google.guava:guava:31.1-jre")
+    compileOnly("com.google.guava:guava:33.8.0-jre")
     compileOnly("com.google.code.gson:gson:2.8.9")
     compileOnly(libs.fastutil)
     compileOnly(libs.hikari)

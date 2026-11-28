@@ -49,7 +49,7 @@ dependencies {
     testImplementation(libs.schedula.common)
     testImplementation("com.google.code.gson:gson:2.8.9")
     testImplementation("net.kyori:adventure-text-serializer-legacy:4.10.0")
-    testImplementation("net.kyori:adventure-text-serializer-plain:4.10.0")
+    testImplementation("net.kyori:adventure-text-serializer-plain:5.2.0")
     testImplementation(libs.adventure.api)
     testImplementation(libs.adventure.minimessage)
     testImplementation(libs.slf4j.api)

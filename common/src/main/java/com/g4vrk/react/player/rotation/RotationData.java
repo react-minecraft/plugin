@@ -2,6 +2,7 @@ package com.g4vrk.react.player.rotation;
 
 import com.g4vrk.react.api.rcp.player.RotationSample;
 import com.g4vrk.react.util.math.AngleMath;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -10,34 +11,28 @@ import java.util.Arrays;
 /**
  * The rotations of one player, kept as plain floats.
  *
- * <p>Rotations arrive with every movement packet, so this class never creates an object per
- * rotation: the current and the previous sample live in two reusable arrays and the history is
- * one flat ring buffer of {@link RotationSample#STRIDE} floats per sample.</p>
+ * <p>The history is a flat ring buffer of {@link RotationSample#STRIDE} floats per sample.
+ * Even a history of one sample keeps two slots so that the previous rotation is available.</p>
  *
  * <p>Every method is thread-safe; the packet thread writes, check and RCP threads read.</p>
  */
+@ApiStatus.Internal
 public final class RotationData {
 
-    private final float[] history;
     private final int capacity;
-
-    private final float[] current = new float[RotationSample.STRIDE];
-    private final float[] previous = new float[RotationSample.STRIDE];
-
-    private boolean hasCurrent;
-    private boolean hasPrevious;
-
+    private final int slots;
+    private final float[] history;
     private int head;
     private int size;
 
     public RotationData(final int capacity) {
 
-        if (capacity <= 0) {
-            throw new IllegalArgumentException("capacity must be higher than 0");
+        if (capacity <= 0 || capacity > Integer.MAX_VALUE / RotationSample.STRIDE) {
+            throw new IllegalArgumentException("invalid rotation history capacity");
         }
-
         this.capacity = capacity;
-        this.history = new float[capacity * RotationSample.STRIDE];
+        this.slots = Math.max(capacity, 2);
+        this.history = new float[this.slots * RotationSample.STRIDE];
 
     }
 
@@ -47,72 +42,82 @@ public final class RotationData {
      * @param yaw   the yaw of the movement packet, in degrees
      * @param pitch the pitch of the movement packet, in degrees
      */
-    public synchronized void push(final float yaw, final float pitch) {
+    public void push(final float yaw, final float pitch) {
+
+        push(yaw, pitch, null);
+
+    }
+
+    /**
+     * Records a rotation and optionally copies that exact sample into a caller-owned buffer.
+     *
+     * @param yaw    the yaw of the movement packet, in degrees
+     * @param pitch  the pitch of the movement packet, in degrees
+     * @param sample a buffer of at least {@link RotationSample#STRIDE} floats, or {@code null}
+     */
+    public synchronized void push(final float yaw, final float pitch, final float @Nullable [] sample) {
+
+        if (sample != null && sample.length < RotationSample.STRIDE) {
+            throw new IllegalArgumentException("rotation sample buffer is too small");
+        }
 
         final float normalizedYaw = AngleMath.normalizeAngle(yaw);
         final float normalizedPitch = AngleMath.normalizeAngle(pitch);
-
-        final float deltaYaw = this.hasCurrent
-                ? AngleMath.normalizeDelta(normalizedYaw - this.current[RotationSample.YAW])
-                : 0F;
-        final float deltaPitch = this.hasCurrent
-                ? AngleMath.normalizeDelta(normalizedPitch - this.current[RotationSample.PITCH])
-                : 0F;
-
-        final float jerkYaw = this.hasCurrent
-                ? AngleMath.calculateAcceleration(deltaYaw, this.current[RotationSample.DELTA_YAW])
-                : 0F;
-        final float jerkPitch = this.hasCurrent
-                ? AngleMath.calculateAcceleration(deltaPitch, this.current[RotationSample.DELTA_PITCH])
-                : 0F;
-
-        System.arraycopy(this.current, 0, this.previous, 0, RotationSample.STRIDE);
-        this.hasPrevious = this.hasCurrent;
-
-        this.current[RotationSample.PITCH] = normalizedPitch;
-        this.current[RotationSample.YAW] = normalizedYaw;
-        this.current[RotationSample.DELTA_PITCH] = deltaPitch;
-        this.current[RotationSample.DELTA_YAW] = deltaYaw;
-        this.current[RotationSample.JERK_PITCH] = jerkPitch;
-        this.current[RotationSample.JERK_YAW] = jerkYaw;
-        this.current[RotationSample.GCD_ERROR_PITCH] = AngleMath.calculateGCDError(deltaPitch);
-        this.current[RotationSample.GCD_ERROR_YAW] = AngleMath.calculateGCDError(deltaYaw);
-
-        this.hasCurrent = true;
+        float deltaYaw = 0F;
+        float deltaPitch = 0F;
+        float jerkYaw = 0F;
+        float jerkPitch = 0F;
+        if (this.size != 0) {
+            final int last = offset(1);
+            deltaYaw = AngleMath.normalizeDelta(normalizedYaw - this.history[last + RotationSample.YAW]);
+            deltaPitch = AngleMath.normalizeDelta(normalizedPitch - this.history[last + RotationSample.PITCH]);
+            jerkYaw = AngleMath.calculateAcceleration(deltaYaw, this.history[last + RotationSample.DELTA_YAW]);
+            jerkPitch = AngleMath.calculateAcceleration(deltaPitch, this.history[last + RotationSample.DELTA_PITCH]);
+        }
 
         final int offset = this.head * RotationSample.STRIDE;
-        System.arraycopy(this.current, 0, this.history, offset, RotationSample.STRIDE);
+        this.history[offset + RotationSample.PITCH] = normalizedPitch;
+        this.history[offset + RotationSample.YAW] = normalizedYaw;
+        this.history[offset + RotationSample.DELTA_PITCH] = deltaPitch;
+        this.history[offset + RotationSample.DELTA_YAW] = deltaYaw;
+        this.history[offset + RotationSample.JERK_PITCH] = jerkPitch;
+        this.history[offset + RotationSample.JERK_YAW] = jerkYaw;
+        this.history[offset + RotationSample.GCD_ERROR_PITCH] = AngleMath.calculateGCDError(deltaPitch);
+        this.history[offset + RotationSample.GCD_ERROR_YAW] = AngleMath.calculateGCDError(deltaYaw);
 
-        this.head = (this.head + 1) % this.capacity;
+        if (sample != null) {
+            System.arraycopy(this.history, offset, sample, 0, RotationSample.STRIDE);
+        }
 
-        if (this.size < this.capacity) {
+        this.head++;
+        if (this.head == this.slots) {
+            this.head = 0;
+        }
+        if (this.size < this.slots) {
             this.size++;
         }
 
     }
 
     /**
-     * The rotation recorded last.
-     *
-     * <p>The array is reused by every {@link #push(float, float)}, so read it inside the call
-     * that got it and copy it when the values must outlive it.</p>
+     * Copies the rotation recorded last.
      *
      * @return the current sample, or {@code null} before the first rotation
      */
     public synchronized float @Nullable [] current() {
 
-        return this.hasCurrent ? this.current : null;
+        return this.size == 0 ? null : copySample(1);
 
     }
 
     /**
-     * The rotation recorded before {@link #current()}.
+     * Copies the rotation recorded before {@link #current()}.
      *
      * @return the previous sample, or {@code null} when there is none
      */
     public synchronized float @Nullable [] previous() {
 
-        return this.hasPrevious ? this.previous : null;
+        return this.size < 2 ? null : copySample(2);
 
     }
 
@@ -123,18 +128,13 @@ public final class RotationData {
      */
     public synchronized float @NotNull [] history() {
 
-        final float[] out = new float[this.size * RotationSample.STRIDE];
-
-        final int start = (this.head - this.size + this.capacity) % this.capacity;
-
-        for (int i = 0; i < this.size; i++) {
-            System.arraycopy(
-                    this.history,
-                    ((start + i) % this.capacity) * RotationSample.STRIDE,
-                    out,
-                    i * RotationSample.STRIDE,
-                    RotationSample.STRIDE
-            );
+        final int count = Math.min(this.size, this.capacity);
+        final float @NotNull [] out = new float[count * RotationSample.STRIDE];
+        final int start = offset(count);
+        final int tailLength = Math.min(out.length, this.history.length - start);
+        System.arraycopy(this.history, start, out, 0, tailLength);
+        if (tailLength < out.length) {
+            System.arraycopy(this.history, 0, out, tailLength, out.length - tailLength);
         }
 
         return out;
@@ -148,7 +148,7 @@ public final class RotationData {
      */
     public synchronized int historySize() {
 
-        return this.size;
+        return Math.min(this.size, this.capacity);
 
     }
 
@@ -157,7 +157,7 @@ public final class RotationData {
      *
      * @return the capacity
      */
-    public synchronized int historyCapacity() {
+    public int historyCapacity() {
 
         return this.capacity;
 
@@ -168,16 +168,22 @@ public final class RotationData {
      */
     public synchronized void clear() {
 
-        Arrays.fill(this.history, 0F);
-
-        Arrays.fill(this.current, 0F);
-        Arrays.fill(this.previous, 0F);
-
-        this.hasCurrent = false;
-        this.hasPrevious = false;
-
         this.head = 0;
         this.size = 0;
+
+    }
+
+    private float @NotNull [] copySample(final int distance) {
+
+        final int start = offset(distance);
+        return Arrays.copyOfRange(this.history, start, start + RotationSample.STRIDE);
+
+    }
+
+    private int offset(final int distance) {
+
+        final int index = this.head - distance;
+        return (index < 0 ? index + this.slots : index) * RotationSample.STRIDE;
 
     }
 

@@ -6,6 +6,7 @@ import com.g4vrk.react.api.rcp.meta.RCPMetadata;
 import com.g4vrk.react.api.rcp.player.RCPPlayer;
 import com.g4vrk.react.api.rcp.player.registry.RCPPlayerRegistry;
 import com.g4vrk.react.api.rcp.verdict.InferenceResult;
+import net.kyori.adventure.text.Component;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -57,5 +58,18 @@ public interface RCPEnvironment extends ExtensionEnvironment {
      * @param status the state, or {@code null} to clear it
      */
     void status(final @Nullable String status);
+
+    /**
+     * Sets an optional notice component displayed below core administrative command outputs while
+     * active, or {@code null} to clear it.
+     *
+     * @param notice the notice component, or {@code null} to clear it
+     */
+    @ApiStatus.AvailableSince("2.0")
+    default void commandNotice(
+            final @Nullable Component notice
+    ) {
+
+    }
 
 }

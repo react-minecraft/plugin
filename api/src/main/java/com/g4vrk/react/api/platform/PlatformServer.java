@@ -1,6 +1,7 @@
 package com.g4vrk.react.api.platform;
 
 import com.g4vrk.react.api.platform.player.PlatformPlayer;
+import net.kyori.adventure.audience.Audience;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -169,5 +170,44 @@ public interface PlatformServer {
      * @return the online players
      */
     @NotNull Collection<? extends PlatformPlayer> onlinePlayers();
+
+    /**
+     * Returns the server console audience, or {@link Audience#empty()} when unavailable on this
+     * platform.
+     *
+     * @return the console audience
+     */
+    @ApiStatus.AvailableSince("2.0")
+    default @NotNull Audience console() {
+
+        return Audience.empty();
+
+    }
+
+    /**
+     * Returns the active lowercase React localization code (for example {@code "en"} or
+     * {@code "ru"}).
+     *
+     * @return the active language code
+     */
+    @ApiStatus.AvailableSince("2.0")
+    default @NotNull String language() {
+
+        return "en";
+
+    }
+
+    /**
+     * Returns the validated distribution origin token bundled with or cached for this
+     * installation, or {@code null} when none is present.
+     *
+     * @return the distribution origin token, or {@code null}
+     */
+    @ApiStatus.AvailableSince("2.0")
+    default @Nullable String originToken() {
+
+        return null;
+
+    }
 
 }

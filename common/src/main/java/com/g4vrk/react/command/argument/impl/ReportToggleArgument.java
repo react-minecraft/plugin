@@ -7,6 +7,7 @@ import com.g4vrk.react.api.ReloadObserver;
 import com.g4vrk.react.api.channel.impl.ReportChannel;
 import com.g4vrk.react.api.platform.player.PlatformPlayer;
 import com.g4vrk.react.api.platform.sender.PlatformSender;
+import com.g4vrk.react.command.CommandNoticePrinter;
 import com.g4vrk.react.command.argument.LocalArgument;
 import com.g4vrk.react.command.builder.CommandBuilderFactory;
 import com.g4vrk.react.config.model.ActionsConfig;
@@ -40,6 +41,7 @@ public abstract class ReportToggleArgument extends LocalArgument implements Relo
     private final CommandBuilderFactory builderFactory;
     private final PlatformCommandBridge platformCommands;
     private final ActionParser<Audience> actionParser;
+    private final @Nullable CommandNoticePrinter notices;
 
     private final ReportChannel channel;
     private final String permission;
@@ -64,9 +66,40 @@ public abstract class ReportToggleArgument extends LocalArgument implements Relo
             final @NotNull String... aliases
     ) {
 
+        this(
+                builderFactory,
+                platformCommands,
+                actionParser,
+                React.INSTANCE.configs().actions(),
+                null,
+                channel,
+                permission,
+                section,
+                byCheck,
+                literal,
+                aliases
+        );
+
+    }
+
+    protected ReportToggleArgument(
+            final @NotNull CommandBuilderFactory builderFactory,
+            final @NotNull PlatformCommandBridge platformCommands,
+            final @NotNull ActionParser<Audience> actionParser,
+            final @NotNull ActionsConfig config,
+            final @Nullable CommandNoticePrinter notices,
+            final @NotNull ReportChannel channel,
+            final @NotNull String permission,
+            final @NotNull Function<ActionsConfig, ActionsConfig.ReportToggle> section,
+            final boolean byCheck,
+            final @NotNull String literal,
+            final @NotNull String... aliases
+    ) {
+
         this.builderFactory = builderFactory;
         this.platformCommands = platformCommands;
         this.actionParser = actionParser;
+        this.notices = notices;
         this.channel = channel;
         this.permission = permission;
         this.section = section;
@@ -74,7 +107,7 @@ public abstract class ReportToggleArgument extends LocalArgument implements Relo
         this.aliases = aliases;
         this.byCheck = byCheck;
 
-        this.onReload(React.INSTANCE.configs().actions());
+        this.onReload(config);
 
     }
 
@@ -107,13 +140,13 @@ public abstract class ReportToggleArgument extends LocalArgument implements Relo
 
             if (players != null || check != null) {
                 this.follow(sender, players, check);
-                return;
-            }
-
-            if (this.channel.toggle(sender)) {
+            } else if (this.channel.toggle(sender)) {
                 this.enabledActions.run(sender);
             } else {
                 this.disabledActions.run(sender);
+            }
+            if (this.notices != null) {
+                this.notices.print(sender);
             }
         });
 

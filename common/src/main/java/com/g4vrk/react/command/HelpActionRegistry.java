@@ -14,12 +14,18 @@ import org.jetbrains.annotations.NotNull;
 public final class HelpActionRegistry implements ReloadObserver<ActionsConfig> {
 
     private final ActionParser<Audience> actionParser;
+    private final CommandNoticePrinter notices;
 
     private volatile ActionGroup actions;
 
-    public HelpActionRegistry(final @NotNull ActionParser<Audience> actionParser, final @NotNull ActionsConfig config) {
+    public HelpActionRegistry(
+            final @NotNull ActionParser<Audience> actionParser,
+            final @NotNull ActionsConfig config,
+            final @NotNull CommandNoticePrinter notices
+    ) {
 
         this.actionParser = actionParser;
+        this.notices = notices;
         this.onReload(config);
 
     }
@@ -40,6 +46,7 @@ public final class HelpActionRegistry implements ReloadObserver<ActionsConfig> {
     public void root(final @NotNull Audience audience) {
 
         actions.root().run(audience);
+        notices.print(audience);
 
     }
 

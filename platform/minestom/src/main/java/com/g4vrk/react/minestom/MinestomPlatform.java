@@ -17,6 +17,7 @@ import com.g4vrk.react.minestom.sender.MinestomPlatformSender;
 import com.g4vrk.schedula.api.SchedulaAPI;
 import com.g4vrk.schedula.minestom.impl.task.runner.factory.MinestomSchedulerFactory;
 import com.g4vrk.schedula.task.scheduler.TaskScheduler;
+import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.key.Key;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.command.CommandSender;
@@ -114,6 +115,15 @@ public final class MinestomPlatform implements ReactPlatform {
     ) {
 
         MinecraftServer.getCommandManager().executeServerCommand(command);
+
+    }
+
+    @Override
+    public @NotNull Audience console() {
+
+        return MinecraftServer.process() == null
+                ? Audience.empty()
+                : MinecraftServer.getCommandManager().getConsoleSender();
 
     }
 

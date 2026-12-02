@@ -6,6 +6,7 @@ import com.g4vrk.react.api.ReloadObserver;
 import com.g4vrk.react.api.platform.sender.PlatformSender;
 import com.g4vrk.schedula.task.scheduler.TaskScheduler;
 import com.g4vrk.react.api.platform.player.PlatformPlayer;
+import com.g4vrk.react.command.CommandNoticePrinter;
 import com.g4vrk.react.command.HelpActionRegistry;
 import com.g4vrk.react.command.argument.LocalArgument;
 import com.g4vrk.react.command.argument.impl.AlertsArgument;
@@ -86,12 +87,13 @@ public final class CommandService {
             final @NotNull UpdateService updates
     ) {
 
-        final HelpActionRegistry help = new HelpActionRegistry(parser, actions);
-        final AlertsArgument alerts = new AlertsArgument(builderFactory, platformCommands, parser);
-        final MonitorArgument monitor = new MonitorArgument(builderFactory, platformCommands, parser);
+        final CommandNoticePrinter notices = new CommandNoticePrinter(host, scheduler);
+        final HelpActionRegistry help = new HelpActionRegistry(parser, actions, notices);
+        final AlertsArgument alerts = new AlertsArgument(builderFactory, platformCommands, parser, actions, notices);
+        final MonitorArgument monitor = new MonitorArgument(builderFactory, platformCommands, parser, actions, notices);
         final ReloadArgument reload = new ReloadArgument(builderFactory, scheduler, parser);
         final RebootArgument reboot = new RebootArgument(builderFactory, platform, parser, actions, extensions, scheduler);
-        final RCPListArgument rcps = new RCPListArgument(builderFactory, parser, actions, host, updates);
+        final RCPListArgument rcps = new RCPListArgument(builderFactory, parser, actions, host, updates, notices);
         final DebugArgument debug = new DebugArgument(builderFactory, platformCommands, parser);
         final BypassArgument bypass = new BypassArgument(builderFactory, platformCommands, parser, actions, playerRegistry);
         this.observers = List.of(help, alerts, monitor, debug, bypass, reload, reboot, rcps);

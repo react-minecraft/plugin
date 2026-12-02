@@ -7,6 +7,7 @@ import com.g4vrk.react.extension.environment.HostedRCPEnvironment;
 import com.g4vrk.react.player.TrackedPlayerImpl;
 import com.g4vrk.react.player.registry.PlayerRegistry;
 import com.g4vrk.react.registry.view.RegistryView;
+import net.kyori.adventure.text.Component;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -145,6 +146,28 @@ public final class RCPHost extends RegistryView<UUID, RCPPlayer, TrackedPlayerIm
             }
         }
         return null;
+
+    }
+
+    /**
+     * Returns all non-null command notices currently published by active RCP environments.
+     *
+     * @return an immutable list of notices, or {@link List#of()} when none are set
+     */
+    public @NotNull List<Component> commandNotices() {
+
+        final List<HostedRCPEnvironment> attached = this.environments;
+        List<Component> notices = null;
+        for (int i = 0, count = attached.size(); i < count; i++) {
+            final Component notice = attached.get(i).currentCommandNotice();
+            if (notice != null) {
+                if (notices == null) {
+                    notices = new ArrayList<>(2);
+                }
+                notices.add(notice);
+            }
+        }
+        return notices == null ? List.of() : List.copyOf(notices);
 
     }
 

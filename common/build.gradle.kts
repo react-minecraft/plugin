@@ -23,7 +23,7 @@ dependencies {
     api(project(":api"))
 
     compileOnly("com.google.guava:guava:31.1-jre")
-    compileOnly("com.google.code.gson:gson:2.8.9")
+    compileOnly("com.google.code.gson:gson:2.15.0")
     compileOnly("net.kyori:adventure-text-serializer-legacy:4.10.0")
     compileOnly(libs.adventure.api)
     compileOnly(libs.adventure.minimessage) {
@@ -47,7 +47,7 @@ dependencies {
     compileOnly(libs.actions)
 
     testImplementation(libs.schedula.common)
-    testImplementation("com.google.code.gson:gson:2.8.9")
+    testImplementation("com.google.code.gson:gson:2.15.0")
     testImplementation("net.kyori:adventure-text-serializer-legacy:4.10.0")
     testImplementation("net.kyori:adventure-text-serializer-plain:4.10.0")
     testImplementation(libs.adventure.api)

@@ -31,15 +31,7 @@ import org.jetbrains.annotations.NotNull;
 )
 public final class AimAI extends Check implements ReloadObserver<AimAIConfig> {
 
-    enum ResultAction {
-
-        OBSERVE,
-        FLAG,
-        REWARD
-
-    }
-
-    private volatile double alertThreshold;
+    static final double DECISION_THRESHOLD = 0.9D;
 
     private volatile DecayStrategy decayStrategy = NoDecay.INSTANCE;
 
@@ -52,7 +44,6 @@ public final class AimAI extends Check implements ReloadObserver<AimAIConfig> {
     @Override
     public void onReload(final @NotNull AimAIConfig config) {
 
-        this.alertThreshold = config.alert().threshold();
         this.decayStrategy = new LinearDecay(config.decay().amount());
 
         final RCPHost host = React.INSTANCE.rcpHost();
@@ -88,29 +79,25 @@ public final class AimAI extends Check implements ReloadObserver<AimAIConfig> {
         }
 
         final double probability = result.probability();
-        final double threshold = result.hasThreshold() ? result.threshold() : alertThreshold;
-        final boolean flagged = result.hasThreshold() ? probability >= threshold : probability > threshold;
+        final double threshold = DECISION_THRESHOLD;
         final double violationsBefore = violations();
-        final ResultAction action = resultAction(result, flagged);
 
         String details = null;
-        if (action == ResultAction.FLAG) {
+        if (isFlagged(probability)) {
             if (debugEnabled()) {
-                debug("Flagged (" + result.displayName() + "): " + probability + " > " + threshold);
+                debug("Flagged (" + result.displayName() + "): " + probability + " >= " + threshold);
             }
             details = formatDetails(probability, result.displayName());
             if (fail(1, details, generation) && player.isInferenceCurrent(generation)) {
                 alert(details);
             }
-        } else if (action == ResultAction.REWARD) {
+        } else {
             if (debugEnabled()) {
-                debug("Reward (" + result.displayName() + "): " + probability + " <= " + threshold);
+                debug("Reward (" + result.displayName() + "): " + probability + " < " + threshold);
             }
             if (player.isInferenceCurrent(generation)) {
                 reward();
             }
-        } else if (debugEnabled()) {
-            debug("Observed (" + result.displayName() + "): " + probability + " / " + threshold);
         }
 
         if (!player.isInferenceCurrent(generation)) {
@@ -130,8 +117,8 @@ public final class AimAI extends Check implements ReloadObserver<AimAIConfig> {
                 probability,
                 result.modelId(),
                 result.runId(),
-                result.hasThreshold() ? result.threshold() : null,
-                result.enforcement(),
+                threshold,
+                true,
                 violationsBefore,
                 violations()
         );
@@ -156,16 +143,9 @@ public final class AimAI extends Check implements ReloadObserver<AimAIConfig> {
 
     }
 
-    static @NotNull ResultAction resultAction(
-            final @NotNull InferenceResult result,
-            final boolean flagged
-    ) {
+    static boolean isFlagged(final double probability) {
 
-        if (!result.enforcement()) {
-            return ResultAction.OBSERVE;
-        }
-        return flagged ? ResultAction.FLAG : ResultAction.REWARD;
-
+        return probability >= DECISION_THRESHOLD;
     }
 
 }

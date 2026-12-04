@@ -8,18 +8,11 @@ import org.bukkit.Server;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.IllegalPluginAccessException;
 import org.bukkit.plugin.Plugin;
-import org.incendo.cloud.Command;
 import org.incendo.cloud.CommandManager;
-import org.incendo.cloud.component.CommandComponent;
-import org.incendo.cloud.internal.CommandRegistrationHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Method;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 
@@ -34,9 +27,6 @@ final class BukkitCommandTreeRefresh implements Consumer<String> {
     private final CommandManager<PlatformSender> manager;
     private final TaskScheduler<PlatformPlayer> scheduler;
     private final @Nullable Method syncCommands;
-    private final boolean mirroredDispatcher;
-    private final Set<String> changedRoots = new HashSet<>();
-    private final Map<String, CommandComponent<PlatformSender>> knownRoots = new HashMap<>();
     private boolean queued;
 
     BukkitCommandTreeRefresh(
@@ -49,7 +39,6 @@ final class BukkitCommandTreeRefresh implements Consumer<String> {
         this.manager = manager;
         this.scheduler = scheduler;
         this.syncCommands = legacySync(plugin.getServer());
-        this.mirroredDispatcher = hasClass(plugin.getServer(), "io.papermc.paper.command.brigadier.ApiMirrorRootNode");
 
     }
 
@@ -59,18 +48,8 @@ final class BukkitCommandTreeRefresh implements Consumer<String> {
     ) {
 
         synchronized (manager) {
-            if ((syncCommands == null && !mirroredDispatcher) || !plugin.isEnabled()) {
+            if (syncCommands == null || !plugin.isEnabled()) {
                 return;
-            }
-            if (mirroredDispatcher) {
-                changedRoots.add(label);
-                for (final Command<PlatformSender> command : manager.commands()) {
-                    final String rootName = command.rootComponent().name();
-                    if (rootName.equals(label)) {
-                        knownRoots.put(rootName, command.rootComponent());
-                        break;
-                    }
-                }
             }
             if (queued) {
                 return;
@@ -93,11 +72,6 @@ final class BukkitCommandTreeRefresh implements Consumer<String> {
         synchronized (manager) {
             queued = false;
             if (!plugin.isEnabled()) {
-                changedRoots.clear();
-                return;
-            }
-            if (mirroredDispatcher) {
-                refreshMirroredDispatcher();
                 return;
             }
             final Method sync = syncCommands;
@@ -119,27 +93,9 @@ final class BukkitCommandTreeRefresh implements Consumer<String> {
 
     }
 
-    private void refreshMirroredDispatcher() {
+    static boolean hasMirroredDispatcher(final @NotNull Server server) {
 
-        final CommandRegistrationHandler<PlatformSender> registration = manager.commandRegistrationHandler();
-        final Set<String> targets = Set.copyOf(changedRoots);
-        changedRoots.clear();
-        for (final String label : targets) {
-            final CommandComponent<PlatformSender> root = knownRoots.remove(label);
-            if (root != null) {
-                registration.unregisterRootCommand(root);
-            }
-        }
-        for (final Command<PlatformSender> command : manager.commands()) {
-            final String label = command.rootComponent().name();
-            if (targets.contains(label)) {
-                knownRoots.putIfAbsent(label, command.rootComponent());
-                if (!registration.registerCommand(command)) {
-                    plugin.getLogger().warning("Could not refresh the Brigadier tree for /" + label);
-                }
-            }
-        }
-
+        return hasClass(server, "io.papermc.paper.command.brigadier.ApiMirrorRootNode");
     }
 
     private static @Nullable Method legacySync(

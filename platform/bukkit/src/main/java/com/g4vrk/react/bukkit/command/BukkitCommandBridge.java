@@ -23,6 +23,7 @@ import org.incendo.cloud.bukkit.parser.selector.SinglePlayerSelectorParser;
 import org.incendo.cloud.component.CommandComponent;
 import org.incendo.cloud.execution.ExecutionCoordinator;
 import org.incendo.cloud.key.CloudKey;
+import org.incendo.cloud.internal.CommandRegistrationHandler;
 import org.incendo.cloud.paper.LegacyPaperCommandManager;
 import org.incendo.cloud.parser.ArgumentParseResult;
 import org.incendo.cloud.parser.ParserDescriptor;
@@ -33,6 +34,8 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
@@ -47,7 +50,7 @@ public final class BukkitCommandBridge implements PlatformCommandBridge {
 
     private final Plugin plugin;
     private final TaskScheduler<PlatformPlayer> scheduler;
-    private final LegacyPaperCommandManager<PlatformSender> manager;
+    private final ReloadableCommandManager manager;
     private final BukkitCommandTreeRefresh treeRefresh;
 
     public BukkitCommandBridge(
@@ -57,7 +60,7 @@ public final class BukkitCommandBridge implements PlatformCommandBridge {
 
         this.plugin = plugin;
         this.scheduler = scheduler;
-        this.manager = new LegacyPaperCommandManager<>(
+        this.manager = new ReloadableCommandManager(
                 plugin,
                 ExecutionCoordinator.<PlatformSender>builder()
                         .parsingExecutor(this::withCommandLock)
@@ -199,7 +202,12 @@ public final class BukkitCommandBridge implements PlatformCommandBridge {
 
     private void registerCompletions() {
 
-        if (manager.hasCapability(CloudBukkitCapabilities.NATIVE_BRIGADIER)) {
+        if (BukkitCommandTreeRefresh.hasMirroredDispatcher(plugin.getServer())) {
+            manager.keepBukkitRoots();
+            if (manager.hasCapability(CloudBukkitCapabilities.ASYNCHRONOUS_COMPLETION)) {
+                manager.registerAsynchronousCompletions();
+            }
+        } else if (manager.hasCapability(CloudBukkitCapabilities.NATIVE_BRIGADIER)) {
             manager.registerBrigadier();
             manager.brigadierManager().setNativeSuggestions(
                     new TypeToken<MultiplePlayerSelectorParser<PlatformSender>>() {},
@@ -207,6 +215,40 @@ public final class BukkitCommandBridge implements PlatformCommandBridge {
             );
         } else if (manager.hasCapability(CloudBukkitCapabilities.ASYNCHRONOUS_COMPLETION)) {
             manager.registerAsynchronousCompletions();
+        }
+
+    }
+
+    private static final class ReloadableCommandManager extends LegacyPaperCommandManager<PlatformSender> {
+
+        ReloadableCommandManager(
+                final Plugin plugin,
+                final ExecutionCoordinator<PlatformSender> coordinator,
+                final SenderMapper<CommandSender, PlatformSender> mapper
+        ) {
+
+            super(plugin, coordinator, mapper);
+        }
+
+        void keepBukkitRoots() {
+
+            final CommandRegistrationHandler<PlatformSender> bukkit = commandRegistrationHandler();
+            final Set<String> roots = new HashSet<>();
+            /*
+             * Paper reads Brigadier roots asynchronously. Keep the Bukkit command adapters in
+             * place and replace only their Cloud handlers when an extension is rebooted.
+             */
+            commandRegistrationHandler(command -> {
+                final String label = command.rootComponent().name();
+                if (roots.contains(label)) {
+                    return true;
+                }
+                if (!bukkit.registerCommand(command)) {
+                    return false;
+                }
+                roots.add(label);
+                return true;
+            });
         }
 
     }

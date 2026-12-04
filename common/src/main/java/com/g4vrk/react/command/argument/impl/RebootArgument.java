@@ -96,7 +96,7 @@ public final class RebootArgument extends LocalArgument implements ReloadObserve
                 .permission("react.command.reboot")
                 .optional(
                         TARGET,
-                        StringParser.stringParser(),
+                        StringParser.greedyStringParser(),
                         SuggestionProvider.blocking((context, input) -> {
                             final List<String> targets = extensions.targets();
                             final List<Suggestion> suggestions = new ArrayList<>(targets.size());

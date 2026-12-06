@@ -36,8 +36,6 @@ import org.incendo.cloud.exception.InvalidCommandSenderException;
 import org.incendo.cloud.exception.InvalidSyntaxException;
 import org.incendo.cloud.exception.NoPermissionException;
 import org.incendo.cloud.exception.NoSuchCommandException;
-import org.incendo.cloud.key.CloudKey;
-import org.incendo.cloud.parser.standard.StringParser;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -48,8 +46,6 @@ import java.util.List;
  */
 @Accessors(fluent = true)
 public final class CommandService {
-
-    private static final CloudKey<String> UNKNOWN = CloudKey.of("unknown", String.class);
 
     private final PlatformCommandBridge platformCommands;
     @Getter
@@ -102,9 +98,6 @@ public final class CommandService {
         manager.command(builderFactory.create()
                 .literal("help")
                 .handler(context -> help.root(context.sender())));
-        manager.command(builderFactory.create()
-                .required(UNKNOWN, StringParser.greedyStringParser())
-                .handler(context -> help.unknownCommand(context.sender())));
         manager.exceptionController()
                 .registerHandler(NoPermissionException.class, context -> help.noPermission(context.context().sender()))
                 .registerHandler(ArgumentParseException.class, context -> help.unknownCommand(context.context().sender()))

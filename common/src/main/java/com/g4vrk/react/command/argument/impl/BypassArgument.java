@@ -14,6 +14,7 @@ import com.g4vrk.react.platform.command.PlatformCommandBridge;
 import com.g4vrk.react.player.TrackedPlayerImpl;
 import com.g4vrk.react.player.registry.PlayerRegistry;
 import com.g4vrk.react.storage.constant.StorageConstant;
+import com.g4vrk.react.util.PlayerNameList;
 import io.leangen.geantyref.TypeToken;
 import net.kyori.adventure.audience.Audience;
 import org.incendo.cloud.Command;
@@ -67,6 +68,7 @@ public final class BypassArgument extends LocalArgument implements ReloadObserve
     private volatile ExecutableActionList<? super Audience> listEmpty;
     private volatile String allChecks;
     private volatile String forever;
+    private volatile ActionsConfig.TextAction texts;
 
     public BypassArgument(
             final @NotNull CommandBuilderFactory builderFactory,
@@ -100,6 +102,7 @@ public final class BypassArgument extends LocalArgument implements ReloadObserve
         this.listEmpty = actionParser.parseAll(bypass.listEmpty());
         this.allChecks = bypass.allChecks();
         this.forever = bypass.forever();
+        this.texts = config.texts();
 
     }
 
@@ -190,7 +193,7 @@ public final class BypassArgument extends LocalArgument implements ReloadObserve
         if (names.isEmpty()) {
             return;
         }
-        final String joined = String.join(", ", names);
+        final String joined = PlayerNameList.format(names, texts);
         final String checkName = checkName(check);
         final String time = duration == null ? forever : format(duration);
         granted.run(
@@ -241,7 +244,7 @@ public final class BypassArgument extends LocalArgument implements ReloadObserve
         if (names.isEmpty()) {
             return;
         }
-        final String joined = String.join(", ", names);
+        final String joined = PlayerNameList.format(names, texts);
         final String checkName = checkName(check);
         removed.run(
                 sender,

@@ -33,7 +33,7 @@ alerts:
 
   # Действия, когда оповещения включены только для некоторых игроков. <players> - их ники
   on-enable-players:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Оповещения по игрокам <color:#eb2544><players></color> <color:#11ff11>включены ✔"
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Оповещения: <color:#eb2544><players></color> <color:#11ff11>✔"
     - "[sound] entity.player.levelup;1.0;1.0"
 
   # Действия при выключении оповещений
@@ -57,7 +57,7 @@ monitor:
 
   # Действия, когда мониторинг включён только для некоторых игроков. <players> - их ники
   on-enable-players:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Мониторинг игроков <color:#eb2544><players></color> <color:#11ff11>включен ✔"
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Мониторинг: <color:#eb2544><players></color> <color:#11ff11>✔"
     - "[sound] entity.player.levelup;1.0;1.0"
 
   # Действия при выключении мониторинга
@@ -77,7 +77,7 @@ debug:
 
   # Действия, когда debug следит за частью игроков или одной проверкой. <players> - их ники, <check> - проверка
   on-enable-players:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Debug <color:#eb2544><players></color> <gray>(<check>)</gray> <color:#11ff11>включен ✔"
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Debug: <color:#eb2544><players></color> <gray>(<check>)</gray> <color:#11ff11>✔"
     - "[sound] entity.player.levelup;1.0;1.0"
 
   # Действия при выключении debug
@@ -90,12 +90,12 @@ bypass:
 
   # <players> - ники, <check> - проверка, <duration> - на сколько
   granted:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white><players> обходят <check> на <duration>"
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Обход: <color:#eb2544><players></color> <dark_gray>→</dark_gray> <check> <gray>(<duration>)"
     - "[sound] entity.player.levelup;0.7;1.0"
 
   # <players> - ники, <check> - проверка
   removed:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white><players> больше не обходят <check>"
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Обход снят: <color:#eb2544><players></color> <dark_gray>→</dark_gray> <check>"
     - "[sound] entity.player.levelup;0.7;1.0"
 
   # Для <player> ничего не изменилось: такого обхода нет или аддон его отменил
@@ -257,6 +257,12 @@ texts:
   not-checked: "не проверялось"
   checked-now: "проверено только что"
   checked-ago: "проверено <minutes> мин назад"
+
+  # <players> в ответах /react alerts, monitor, debug и bypass, когда игроков больше трёх.
+  # <count> - сколько игроков. Форма: 1, 21 - one; 2-4, 22-24 - few; остальные - many
+  players-one: "<count> игрок"
+  players-few: "<count> игрока"
+  players-many: "<count> игроков"
   update-labels:
     release: "стабильные релизы"
     prerelease: "ночные сборки"

@@ -126,6 +126,9 @@ public record ActionsConfig(
             String notChecked,
             String checkedNow,
             String checkedAgo,
+            String playersOne,
+            String playersFew,
+            String playersMany,
             Map<String, String> updateLabels
     ) {
     }

@@ -12,6 +12,7 @@ import com.g4vrk.react.command.argument.LocalArgument;
 import com.g4vrk.react.command.builder.CommandBuilderFactory;
 import com.g4vrk.react.config.model.ActionsConfig;
 import com.g4vrk.react.platform.command.PlatformCommandBridge;
+import com.g4vrk.react.util.PlayerNameList;
 import io.leangen.geantyref.TypeToken;
 import net.kyori.adventure.audience.Audience;
 import org.incendo.cloud.Command;
@@ -53,6 +54,7 @@ public abstract class ReportToggleArgument extends LocalArgument implements Relo
     private volatile ExecutableActionList<? super Audience> enabledActions;
     private volatile ExecutableActionList<? super Audience> enabledPlayersActions;
     private volatile ExecutableActionList<? super Audience> disabledActions;
+    private volatile ActionsConfig.TextAction texts;
 
     protected ReportToggleArgument(
             final @NotNull CommandBuilderFactory builderFactory,
@@ -165,15 +167,12 @@ public abstract class ReportToggleArgument extends LocalArgument implements Relo
             names = "*";
         } else {
             uuids = new HashSet<>(Math.max(4, players.size() * 2));
-            final StringBuilder namesBuilder = new StringBuilder();
+            final List<String> list = new ArrayList<>(players.size());
             for (final PlatformPlayer target : players) {
                 uuids.add(target.uniqueId());
-                if (!namesBuilder.isEmpty()) {
-                    namesBuilder.append(", ");
-                }
-                namesBuilder.append(target.name());
+                list.add(target.name());
             }
-            names = namesBuilder.toString();
+            names = PlayerNameList.format(list, texts);
         }
         if (!this.channel.toggle(sender, uuids, check)) {
             this.disabledActions.run(sender);
@@ -200,6 +199,7 @@ public abstract class ReportToggleArgument extends LocalArgument implements Relo
         this.enabledActions = this.actionParser.parseAll(toggle.onEnable());
         this.enabledPlayersActions = this.actionParser.parseAll(toggle.onEnablePlayers());
         this.disabledActions = this.actionParser.parseAll(toggle.onDisable());
+        this.texts = config.texts();
 
     }
 

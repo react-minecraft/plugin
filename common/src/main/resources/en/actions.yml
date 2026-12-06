@@ -33,7 +33,7 @@ alerts:
 
   # Actions run when alerts are enabled only for some players. <players> - their names
   on-enable-players:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Alerts for <color:#eb2544><players></color> <color:#11ff11>enabled ✔"
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Alerts: <color:#eb2544><players></color> <color:#11ff11>✔"
     - "[sound] entity.player.levelup;1.0;1.0"
 
   # Actions performed when alerts are disabled
@@ -57,7 +57,7 @@ monitor:
 
   # Actions run when only some players are monitored. <players> - their names
   on-enable-players:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Monitoring <color:#eb2544><players></color> <color:#11ff11>enabled ✔"
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Monitor: <color:#eb2544><players></color> <color:#11ff11>✔"
     - "[sound] entity.player.levelup;1.0;1.0"
 
   # Actions performed when monitoring is disabled
@@ -77,7 +77,7 @@ debug:
 
   # Actions run when debug follows some players or one check. <players> - their names, <check> - the check
   on-enable-players:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Debug of <color:#eb2544><players></color> <gray>(<check>)</gray> <color:#11ff11>enabled ✔"
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Debug: <color:#eb2544><players></color> <gray>(<check>)</gray> <color:#11ff11>✔"
     - "[sound] entity.player.levelup;1.0;1.0"
 
   # Actions performed when debug is disabled
@@ -90,12 +90,12 @@ bypass:
 
   # <players> - the names, <check> - the check, <duration> - how long
   granted:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white><players> bypass <check> for <duration>"
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Bypass: <color:#eb2544><players></color> <dark_gray>→</dark_gray> <check> <gray>(<duration>)"
     - "[sound] entity.player.levelup;0.7;1.0"
 
   # <players> - the names, <check> - the check
   removed:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white><players> no longer bypass <check>"
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Bypass off: <color:#eb2544><players></color> <dark_gray>→</dark_gray> <check>"
     - "[sound] entity.player.levelup;0.7;1.0"
 
   # Nothing changed for <player>: no such bypass, or an addon cancelled it
@@ -258,6 +258,13 @@ texts:
   not-checked: "not checked"
   checked-now: "checked just now"
   checked-ago: "checked <minutes> min ago"
+
+  # <players> in the replies of /react alerts, monitor, debug and bypass when there are more
+  # than three players. <count> - how many. The form is picked as in Russian (1, 21 - one;
+  # 2-4, 22-24 - few; the rest - many), so English repeats the plural in all three
+  players-one: "<count> players"
+  players-few: "<count> players"
+  players-many: "<count> players"
   update-labels:
     release: "stable releases"
     prerelease: "nightly"

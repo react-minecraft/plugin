@@ -47,7 +47,9 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.incendo.cloud.CloudCapability;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.component.CommandComponent;
+import org.incendo.cloud.exception.InvalidSyntaxException;
 import org.incendo.cloud.exception.NoPermissionException;
+import org.incendo.cloud.exception.NoSuchCommandException;
 import org.incendo.cloud.execution.ExecutionCoordinator;
 import org.incendo.cloud.internal.CommandRegistrationHandler;
 import org.incendo.cloud.key.CloudKey;
@@ -251,11 +253,10 @@ final class RCPHostNoticeTest {
             final RCPListArgument rcps = new RCPListArgument(builderFactory, parser, actions, host, updates, notices);
             manager.command(builderFactory.create().handler(context -> help.root(context.sender())));
             manager.command(builderFactory.create().literal("help").handler(context -> help.root(context.sender())));
-            manager.command(builderFactory.create()
-                    .required(CloudKey.of("unknown", String.class), StringParser.greedyStringParser())
-                    .handler(context -> help.unknownCommand(context.sender())));
             manager.exceptionController()
-                    .registerHandler(NoPermissionException.class, context -> help.noPermission(context.context().sender()));
+                    .registerHandler(NoPermissionException.class, context -> help.noPermission(context.context().sender()))
+                    .registerHandler(InvalidSyntaxException.class, context -> help.unknownCommand(context.context().sender()))
+                    .registerHandler(NoSuchCommandException.class, context -> help.unknownCommand(context.context().sender()));
             alerts.builds().forEach(manager::command);
             monitor.builds().forEach(manager::command);
             rcps.builds().forEach(manager::command);
@@ -288,7 +289,11 @@ final class RCPHostNoticeTest {
                 }
 
                 player.clear();
-                manager.commandExecutor().executeCommand(player, "react nonexistent").join();
+                final CompletionException unknown = assertThrows(
+                        CompletionException.class,
+                        () -> manager.commandExecutor().executeCommand(player, "react nonexistent").join()
+                );
+                assertTrue(unknown.getCause() instanceof InvalidSyntaxException);
                 scheduler.flush();
                 assertFalse(player.messages().contains("RCP Notice Line 1"));
 

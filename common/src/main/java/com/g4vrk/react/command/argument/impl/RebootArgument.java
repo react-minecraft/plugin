@@ -34,6 +34,7 @@ import java.util.List;
 public final class RebootArgument extends LocalArgument implements ReloadObserver<ActionsConfig> {
 
     private static final CloudKey<String> TARGET = CloudKey.of("target", String.class);
+    private static final List<String> GROUPS = List.of(ExtensionManager.ALL, ExtensionManager.RCP, ExtensionManager.ADDONS);
 
     private final CommandBuilderFactory builderFactory;
     private final ReactPlatform platform;
@@ -91,45 +92,74 @@ public final class RebootArgument extends LocalArgument implements ReloadObserve
     @Override
     public @NotNull Command.Builder<PlatformSender> build() {
 
-        return builderFactory.create()
-                .literal("reboot")
-                .permission("react.command.reboot")
-                .optional(
+        return root().handler(context -> rebootPlugin(context.sender()));
+
+    }
+
+    /**
+     * Gives {@code /react reboot}, a literal for every group target and a single-word extension name.
+     * The group targets are literals so that the client colors each node apart.
+     *
+     * @return the builders
+     */
+    @Override
+    public @NotNull List<Command.Builder<PlatformSender>> builds() {
+
+        final List<Command.Builder<PlatformSender>> builds = new ArrayList<>(GROUPS.size() + 2);
+        builds.add(build());
+        for (final String group : GROUPS) {
+            builds.add(root()
+                    .literal(group)
+                    .handler(context -> rebootExtensions(context.sender(), group)));
+        }
+        builds.add(root()
+                .required(
                         TARGET,
-                        StringParser.greedyStringParser(),
+                        StringParser.stringParser(),
                         SuggestionProvider.blocking((context, input) -> {
                             final List<String> targets = extensions.targets();
                             final List<Suggestion> suggestions = new ArrayList<>(targets.size());
                             for (final String candidate : targets) {
-                                suggestions.add(Suggestion.suggestion(candidate));
+                                if (!GROUPS.contains(candidate)) {
+                                    suggestions.add(Suggestion.suggestion(candidate));
+                                }
                             }
                             return suggestions;
                         })
                 )
-                .handler(context -> {
-                    final PlatformSender sender = context.sender();
-                    final String target = context.getOrDefault(TARGET, null);
-                    if (target != null) {
-                        rebootExtensions(sender, target);
-                        return;
-                    }
-                    final PreparedPluginReboot reboot;
-                    try {
-                        reboot = platform.preparePluginReboot(sender, messages);
-                    } catch (final IllegalStateException refused) {
-                        React.INSTANCE.logger().warn("React reboot refused: {}", refused.getMessage());
-                        final String reason = String.valueOf(refused.getMessage());
-                        cancelled.run(sender, text -> text.replace("<reason>", reason));
-                        return;
-                    }
-                    starting.run(
-                            sender,
-                            text -> text
-                                    .replace("<jar>", reboot.artifactName())
-                                    .replace("<version>", reboot.newVersion())
-                    );
-                    reboot.schedule();
-                });
+                .handler(context -> rebootExtensions(context.sender(), context.get(TARGET))));
+        return builds;
+
+    }
+
+    private @NotNull Command.Builder<PlatformSender> root() {
+
+        return builderFactory.create()
+                .literal("reboot")
+                .permission("react.command.reboot");
+
+    }
+
+    private void rebootPlugin(
+            final @NotNull PlatformSender sender
+    ) {
+
+        final PreparedPluginReboot reboot;
+        try {
+            reboot = platform.preparePluginReboot(sender, messages);
+        } catch (final IllegalStateException refused) {
+            React.INSTANCE.logger().warn("React reboot refused: {}", refused.getMessage());
+            final String reason = String.valueOf(refused.getMessage());
+            cancelled.run(sender, text -> text.replace("<reason>", reason));
+            return;
+        }
+        starting.run(
+                sender,
+                text -> text
+                        .replace("<jar>", reboot.artifactName())
+                        .replace("<version>", reboot.newVersion())
+        );
+        reboot.schedule();
 
     }
 

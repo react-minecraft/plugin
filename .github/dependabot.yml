@@ -10,6 +10,13 @@ updates:
 
     open-pull-requests-limit: 25
 
+    # Pinned to libraries bundled with Paper 1.16.5.
+    ignore:
+      - dependency-name: "com.google.code.gson:gson"
+      - dependency-name: "com.google.guava:guava"
+      - dependency-name: "net.kyori:adventure-*"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

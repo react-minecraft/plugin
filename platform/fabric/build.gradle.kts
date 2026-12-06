@@ -10,6 +10,10 @@ plugins {
     id("react.runtime-libraries")
 }
 
+loom {
+    serverOnlyMinecraftJar()
+}
+
 repositories {
     mavenCentral()
     maven("https://maven.fabricmc.net/")

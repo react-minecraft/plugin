@@ -9,6 +9,7 @@ import com.g4vrk.react.bukkit.listener.BukkitListenerBridge;
 import com.g4vrk.react.bukkit.placeholder.ReactPlaceholderExpansion;
 import com.g4vrk.react.bukkit.reboot.PluginReboot;
 import com.g4vrk.react.bukkit.sender.BukkitPlatformPlayer;
+import com.g4vrk.react.bukkit.sender.BukkitPlatformSender;
 import com.g4vrk.react.bukkit.util.BukkitBedrockDetector;
 import com.g4vrk.react.bukkit.util.BukkitEntityRegion;
 import com.g4vrk.react.bukkit.util.BukkitServerFingerprint;
@@ -22,12 +23,14 @@ import com.g4vrk.react.platform.update.PlatformUpdateSource;
 import com.g4vrk.react.player.registry.PlayerRegistry;
 import com.g4vrk.schedula.task.scheduler.TaskScheduler;
 import com.github.retrooper.packetevents.PacketEvents;
+import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.key.Key;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Keyed;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Server;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -204,6 +207,15 @@ public final class BukkitPlatform implements ReactPlatform {
     ) {
 
         plugin.getServer().dispatchCommand(plugin.getServer().getConsoleSender(), command);
+
+    }
+
+    @Override
+    public @NotNull Audience console() {
+
+        final Server server = plugin.getServer();
+        final CommandSender console = server == null ? null : server.getConsoleSender();
+        return console == null ? Audience.empty() : BukkitPlatformSender.wrap(console);
 
     }
 

@@ -19,6 +19,7 @@ import com.g4vrk.react.event.SimpleEventDispatcher;
 import com.g4vrk.react.extension.environment.ExtensionContext;
 import com.g4vrk.react.extension.ExtensionManager;
 import com.g4vrk.react.history.printer.InferenceHistoryPrinter;
+import com.g4vrk.react.origin.DistributionOrigin;
 import com.g4vrk.react.placeholder.registry.BuiltinPlaceholderRegistry;
 import com.g4vrk.react.placeholder.registry.SimplePlaceholderRegistry;
 import com.g4vrk.react.platform.command.PlatformCommandBridge;
@@ -72,7 +73,8 @@ public final class React {
     private final SimpleEventDispatcher events = new SimpleEventDispatcher(logger);
 
     private @Nullable ReactPlatform platform;
-    private @Nullable Language language;
+    private volatile @Nullable Language language;
+    private volatile @Nullable String originToken;
     private @Nullable ConfigManager configs;
 
     private @Nullable TaskScheduler<PlatformPlayer> scheduler;
@@ -120,6 +122,9 @@ public final class React {
         if (!dataFolder.isDirectory() && !dataFolder.mkdirs() && !dataFolder.isDirectory()) {
             throw new IllegalStateException("Failed to create data directory: " + dataFolder.getAbsolutePath());
         }
+
+        final Object pluginHandle = platform.pluginHandle();
+        this.originToken = DistributionOrigin.resolve(dataPath, React.class, pluginHandle == null ? null : pluginHandle.getClass());
 
         this.language = Language.resolve();
         final String languageName = language.name().toLowerCase(Locale.ROOT);
@@ -339,6 +344,7 @@ public final class React {
 
         this.platform = null;
         this.language = null;
+        this.originToken = null;
         this.configs = null;
         this.scheduler = null;
         this.actionParser = null;
@@ -398,6 +404,19 @@ public final class React {
     public @Nullable Language language() {
 
         return language;
+
+    }
+
+    public @NotNull String languageCode() {
+
+        final Language current = language;
+        return current == null ? "en" : current.name().toLowerCase(Locale.ROOT);
+
+    }
+
+    public @Nullable String originToken() {
+
+        return originToken;
 
     }
 

@@ -4,13 +4,21 @@ import com.g4vrk.react.platform.listener.CoreListenerCallback;
 import com.github.retrooper.packetevents.event.PacketListenerAbstract;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.protocol.ConnectionState;
+import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon;
+import com.github.retrooper.packetevents.protocol.player.User;
 import com.github.retrooper.packetevents.protocol.world.Location;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPlayerFlying;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.UUID;
 
 /**
  * Forwards valid PacketEvents rotation packets into React's core callbacks.
  */
+@ApiStatus.Internal
 public final class PacketEventsRotationListener extends PacketListenerAbstract {
 
     private final CoreListenerCallback callbacks;
@@ -28,8 +36,18 @@ public final class PacketEventsRotationListener extends PacketListenerAbstract {
             final @NotNull PacketReceiveEvent event
     ) {
 
-        if (event.getConnectionState() != ConnectionState.PLAY
-                || !WrapperPlayClientPlayerFlying.isFlying(event.getPacketType())) {
+        if (event.getConnectionState() != ConnectionState.PLAY) {
+            return;
+        }
+
+        final @NotNull PacketTypeCommon type = event.getPacketType();
+        if (type != PacketType.Play.Client.PLAYER_ROTATION && type != PacketType.Play.Client.PLAYER_POSITION_AND_ROTATION) {
+            return;
+        }
+
+        final @Nullable User user = event.getUser();
+        final @Nullable UUID playerId = user == null ? null : user.getUUID();
+        if (playerId == null) {
             return;
         }
 
@@ -40,12 +58,9 @@ public final class PacketEventsRotationListener extends PacketListenerAbstract {
             return;
         }
 
-        if (!movePacket.hasRotationChanged() || event.getUser() == null || event.getUser().getUUID() == null) {
-            return;
-        }
 
-        final Location location = movePacket.getLocation();
-        callbacks.onRotation(event.getUser().getUUID(), location.getYaw(), location.getPitch());
+        final @NotNull Location location = movePacket.getLocation();
+        callbacks.onRotation(playerId, location.getYaw(), location.getPitch());
 
     }
 

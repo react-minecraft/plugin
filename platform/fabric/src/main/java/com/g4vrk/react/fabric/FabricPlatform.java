@@ -17,6 +17,7 @@ import com.g4vrk.react.player.registry.PlayerRegistry;
 import com.g4vrk.schedula.task.scheduler.TaskScheduler;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
+import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.key.Key;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -104,6 +105,14 @@ public final class FabricPlatform implements ReactPlatform {
 
         final MinecraftServer activeServer = server();
         activeServer.getCommands().performPrefixedCommand(activeServer.createCommandSourceStack(), command);
+
+    }
+
+    @Override
+    public @NotNull Audience console() {
+
+        final MinecraftServer active = this.server;
+        return active == null ? Audience.empty() : (Audience) active.createCommandSourceStack();
 
     }
 

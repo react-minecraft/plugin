@@ -5,6 +5,7 @@ import com.g4vrk.functionalActions.parser.ActionParser;
 import com.g4vrk.react.api.ReloadObserver;
 import com.g4vrk.react.api.platform.sender.PlatformSender;
 import com.g4vrk.react.api.rcp.meta.RCPMetadata;
+import com.g4vrk.react.command.CommandNoticePrinter;
 import com.g4vrk.react.command.argument.LocalArgument;
 import com.g4vrk.react.command.builder.CommandBuilderFactory;
 import com.g4vrk.react.config.model.ActionsConfig;
@@ -32,6 +33,7 @@ public final class RCPListArgument extends LocalArgument implements ReloadObserv
     private final ActionParser<Audience> actionParser;
     private final RCPHost host;
     private final UpdateService updates;
+    private final CommandNoticePrinter notices;
 
     private volatile ExecutableActionList<? super Audience> header;
     private volatile ExecutableActionList<? super Audience> entry;
@@ -44,13 +46,15 @@ public final class RCPListArgument extends LocalArgument implements ReloadObserv
             final @NotNull ActionParser<Audience> actionParser,
             final @NotNull ActionsConfig config,
             final @NotNull RCPHost host,
-            final @NotNull UpdateService updates
+            final @NotNull UpdateService updates,
+            final @NotNull CommandNoticePrinter notices
     ) {
 
         this.builderFactory = builderFactory;
         this.actionParser = actionParser;
         this.host = host;
         this.updates = updates;
+        this.notices = notices;
         this.onReload(config);
 
     }
@@ -117,6 +121,7 @@ public final class RCPListArgument extends LocalArgument implements ReloadObserv
                                     checked(status.lastCheck())
                             )
                     );
+                    notices.print(sender);
                 });
 
     }

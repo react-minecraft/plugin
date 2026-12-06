@@ -3,5 +3,5 @@ jdk:
 before_install:
   - chmod +x gradlew
 install:
-  # Tests run in CI; JitPack only publishes, its small heap runs out compiling them.
-  - ./gradlew clean publishToMavenLocal -x test -x compileTestJava -Dorg.gradle.jvmargs=-Xmx1g
+  # Tests run in CI; JitPack only publishes library modules (:api, :common), avoiding platform Fabric LWJGL client resolution.
+  - ./gradlew :api:clean :common:clean :api:publishToMavenLocal :common:publishToMavenLocal -x test -x compileTestJava --no-configuration-cache -Dorg.gradle.jvmargs=-Xmx1g

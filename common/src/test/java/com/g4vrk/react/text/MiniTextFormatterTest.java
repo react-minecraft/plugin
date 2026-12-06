@@ -11,8 +11,17 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.jupiter.api.Test;
+import org.spongepowered.configurate.ConfigurationNode;
+import org.spongepowered.configurate.yaml.YamlConfigurationLoader;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -37,6 +46,42 @@ class MiniTextFormatterTest {
         assertEquals("Page 2 <red> open", PlainTextComponentSerializer.plainText().serialize(component));
         assertTrue(component.toString().contains("/next"));
         assertTrue(component.toString().contains(NamedTextColor.GRAY.toString()));
+
+    }
+
+    @Test
+    void helpRootLinesRenderWithoutLeakingRawMiniMessageTags() throws Exception {
+
+        for (final String resource : List.of("/ru/actions.yml", "/en/actions.yml")) {
+            final YamlConfigurationLoader loader = YamlConfigurationLoader.builder()
+                    .source(() -> new BufferedReader(new InputStreamReader(
+                            Objects.requireNonNull(MiniTextFormatterTest.class.getResourceAsStream(resource)),
+                            StandardCharsets.UTF_8
+                    )))
+                    .build();
+            final ConfigurationNode root = loader.load();
+            final List<String> lines = root.node("help", "root").getList(String.class, List.of());
+            assertFalse(lines.isEmpty(), "help.root must not be empty in " + resource);
+            final StringBuilder joined = new StringBuilder();
+            for (final String rawLine : lines) {
+                if (!rawLine.startsWith("[msg] ")) {
+                    continue;
+                }
+                final Component rendered = formatter.format(rawLine.substring("[msg] ".length()));
+                final String plain = PlainTextComponentSerializer.plainText().serialize(rendered);
+                assertFalse(plain.contains("<dark_gray>"), "Raw <dark_gray> leaked in " + resource + ": " + plain);
+                assertFalse(plain.contains("<color:"), "Raw <color:> leaked in " + resource + ": " + plain);
+                assertFalse(plain.contains("<white>"), "Raw <white> leaked in " + resource + ": " + plain);
+                joined.append(plain).append('\n');
+            }
+            if (resource.startsWith("/ru/")) {
+                assertTrue(joined.toString().contains("/react bypass <игроки>"));
+                assertTrue(joined.toString().contains("/react bypass remove <игроки>"));
+            } else {
+                assertTrue(joined.toString().contains("/react bypass <players>"));
+                assertTrue(joined.toString().contains("/react bypass remove <players>"));
+            }
+        }
 
     }
 

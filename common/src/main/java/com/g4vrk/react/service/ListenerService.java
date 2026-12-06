@@ -5,6 +5,7 @@ import com.g4vrk.react.React;
 import com.g4vrk.react.api.ReloadObserver;
 import com.g4vrk.react.api.channel.registry.BuiltinChannelRegistry;
 import com.g4vrk.react.api.channel.bind.PermissionChannelBinder;
+import com.g4vrk.react.api.event.player.PlayerJoinEvent;
 import com.g4vrk.react.api.platform.player.PlatformPlayer;
 import com.g4vrk.schedula.task.Task;
 import com.g4vrk.schedula.task.TickSchedule;
@@ -177,6 +178,7 @@ public final class ListenerService implements CoreListenerCallback, ReloadObserv
             alertsBinder.accept(platformPlayer);
             monitorBinder.accept(platformPlayer);
             onJoin.accept(platformPlayer);
+            React.INSTANCE.events().post(new PlayerJoinEvent(platformPlayer));
         } catch (final Exception ex) {
             logger.error("Could not handle login of a player", ex);
         }

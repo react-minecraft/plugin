@@ -14,6 +14,7 @@ import com.g4vrk.react.platform.reboot.PluginRebootMessage;
 import com.g4vrk.react.platform.reboot.PreparedPluginReboot;
 import com.g4vrk.react.platform.update.PlatformUpdateSource;
 import com.g4vrk.react.player.registry.PlayerRegistry;
+import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.key.Key;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -103,6 +104,13 @@ public final class SpongePlatform implements ReactPlatform {
         } catch (final CommandException exception) {
             container.logger().error("Failed to dispatch console command", exception);
         }
+
+    }
+
+    @Override
+    public @NotNull Audience console() {
+
+        return Sponge.isServerAvailable() ? Sponge.systemSubject() : Audience.empty();
 
     }
 

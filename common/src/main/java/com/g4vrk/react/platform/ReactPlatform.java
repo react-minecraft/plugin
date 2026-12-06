@@ -1,5 +1,6 @@
 package com.g4vrk.react.platform;
 
+import com.g4vrk.react.React;
 import com.g4vrk.react.api.platform.sender.PlatformSender;
 import com.g4vrk.react.platform.command.PlatformCommandBridge;
 import com.g4vrk.react.platform.listener.PlatformListenerBridge;
@@ -27,6 +28,20 @@ import java.util.function.Supplier;
  * remain pure Java.</p>
  */
 public interface ReactPlatform extends PlatformServer {
+
+    @Override
+    default @NotNull String language() {
+
+        return React.INSTANCE.languageCode();
+
+    }
+
+    @Override
+    default @Nullable String originToken() {
+
+        return React.INSTANCE.originToken();
+
+    }
 
     /**
      * Creates React's platform-independent scheduler for global, async, and entity tasks.

@@ -12,6 +12,7 @@ import com.g4vrk.react.api.rcp.verdict.InferenceResult;
 import com.g4vrk.schedula.task.TickSchedule;
 import com.g4vrk.react.player.TrackedPlayerImpl;
 import com.g4vrk.react.rcp.RCPHost;
+import net.kyori.adventure.text.Component;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -31,6 +32,7 @@ public final class HostedRCPEnvironment extends ScopedEnvironment implements RCP
     private volatile List<RCPPlayerListener> playerListeners = List.of();
 
     private volatile @Nullable String status;
+    private volatile @Nullable Component commandNotice;
     private volatile boolean closed;
 
     public HostedRCPEnvironment(
@@ -109,6 +111,26 @@ public final class HostedRCPEnvironment extends ScopedEnvironment implements RCP
 
     }
 
+    @Override
+    public synchronized void commandNotice(
+            final @Nullable Component notice
+    ) {
+
+        this.commandNotice = closed ? null : notice;
+
+    }
+
+    /**
+     * The command notice component the RCP set last.
+     *
+     * @return the notice component, or {@code null} once disabled or when none is set
+     */
+    public @Nullable Component currentCommandNotice() {
+
+        return closed ? null : commandNotice;
+
+    }
+
     /**
      * The player listeners the RCP added.
      *
@@ -126,6 +148,7 @@ public final class HostedRCPEnvironment extends ScopedEnvironment implements RCP
         closed = true;
         playerListeners = List.of();
         status = null;
+        commandNotice = null;
         super.close();
 
     }

@@ -6,9 +6,10 @@ import com.g4vrk.react.update.checksum.ChecksumManifest;
 
 import com.g4vrk.react.api.rcp.RCPAPI;
 import com.g4vrk.react.util.HexCodec;
+import com.google.gson.Gson;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -62,6 +63,7 @@ public final class ReleaseClient {
     private static final long MAX_JAR_BYTES = 128L * 1024 * 1024;
     private static final String CHANNEL_RELEASE = "release";
     private static final String CHANNEL_NIGHTLY = "nightly";
+    private static final Gson GSON = new Gson();
 
     private final Logger logger;
     private final HttpClient http = HttpClient.newBuilder()
@@ -314,8 +316,8 @@ public final class ReleaseClient {
     private @NotNull Map<String, String> revokedVersions() {
 
         try {
-            final JsonElement revoked = JsonParser.parseString(new String(get(REVOKED_URL), StandardCharsets.UTF_8))
-                    .getAsJsonObject().get("revoked");
+            final JsonObject root = GSON.fromJson(new String(get(REVOKED_URL), StandardCharsets.UTF_8), JsonObject.class);
+            final JsonElement revoked = root != null ? root.get("revoked") : null;
             if (revoked == null || !revoked.isJsonObject()) {
                 return Map.of();
             }

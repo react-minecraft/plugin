@@ -78,6 +78,28 @@ class ReactConfigsMigrationTest {
 
     }
 
+    @Test
+    void legacyActionsKeepTheirTextsAndGetDefaultsForNewKeys(@TempDir final Path directory) throws Exception {
+
+        copy("legacy/main-config.yml", directory.resolve("main-config.yml"));
+        copy("legacy/actions.yml", directory.resolve("actions.yml"));
+
+        final ConfigManager configs = new ConfigManager(directory, "en", NOPLogger.NOP_LOGGER);
+        configs.load();
+
+        final ActionsConfig actions = configs.actions();
+        assertEquals("Недоступно", actions.texts().unavailable());
+        assertFalse(actions.texts().allChecks().isBlank());
+        assertFalse(actions.texts().unitSecond().isBlank());
+        assertFalse(actions.texts().playersMany().isBlank());
+        assertFalse(actions.bypass().granted().isEmpty());
+        assertFalse(actions.bypass().usage().isEmpty());
+        assertFalse(actions.test().usage().isEmpty());
+        assertFalse(actions.test().flagged().isBlank());
+        assertFalse(actions.rcps().statusUnreachable().isBlank());
+
+    }
+
     private static void copy(final String resource, final Path target) throws IOException {
 
         try (InputStream in = ReactConfigsMigrationTest.class.getClassLoader().getResourceAsStream(resource)) {

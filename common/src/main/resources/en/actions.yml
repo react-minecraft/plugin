@@ -104,11 +104,12 @@ bypass:
 
   # <count> - how many online players have a bypass
   list-header:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Bypasses: <color:#eb2544><count>"
+    - "[msg] <reset>"
+    - "[msg] <reset> <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <white>Bypasses: <color:#eb2544><count>"
 
   # <player>, <check>, <duration> - the time left
   list-entry:
-    - "[msg]   <dark_gray>•</dark_gray> <white><player> <dark_gray>→</dark_gray> <white><check> <dark_gray>·</dark_gray> <gray><duration>"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <white><player> <dark_gray>→</dark_gray> <white><check> <dark_gray>·</dark_gray> <gray><duration>"
 
   list-empty:
     - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Nobody online has a bypass."
@@ -124,8 +125,10 @@ bypass:
 
   # /react bypass without arguments
   usage:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>/react bypass \\<players> [time] [check]"
-    - "[msg]   <gray>remove \\<players> [check] | list"
+    - "[msg] <reset>"
+    - "[msg] <reset> <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <white>/react bypass \\<players> [time] [check]"
+    - "[msg] <reset> <gray>remove \\<players> [check] | list"
+    - "[msg] <reset>"
 
 # Plugin reload actions
 reload:
@@ -172,10 +175,12 @@ reboot:
 
   # <loaded>, <unloaded>, <failed> - the names, or "-"
   extensions-done:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Extension reboot finished:</white>"
-    - "[msg]   <dark_gray>•</dark_gray> <gray>Loaded:</gray> <white><loaded>"
-    - "[msg]   <dark_gray>•</dark_gray> <gray>Unloaded:</gray> <white><unloaded>"
-    - "[msg]   <dark_gray>•</dark_gray> <gray>Failed:</gray> <color:#ff3655><failed>"
+    - "[msg] <reset>"
+    - "[msg] <reset> <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <white>Extension reboot finished:</white>"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <gray>Loaded:</gray> <white><loaded>"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <gray>Unloaded:</gray> <white><unloaded>"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <gray>Failed:</gray> <color:#ff3655><failed>"
+    - "[msg] <reset>"
     - "[sound] block.note_block.pling;0.7;1.0"
 
   # Nothing matched <target>
@@ -188,34 +193,39 @@ rcps:
 
   # <count> - how many RCPs are loaded
   header:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>RCP: <color:#eb2544><count>"
+    - "[msg] <reset>"
+    - "[msg] <reset> <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <white>RCP: <color:#eb2544><count>"
 
   # One RCP without a status. <name>, <version>, <api> - its API version
   entry:
-    - "[msg]   <dark_gray>•</dark_gray> <white><name> <gray>v<version></gray> <dark_gray>·</dark_gray> <gray>API <api>"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <white><name> <gray>v<version></gray> <dark_gray>·</dark_gray> <gray>API <api>"
 
   # One RCP with a status. <status> - what it says about itself
   entry-with-status:
-    - "[msg]   <dark_gray>•</dark_gray> <white><name> <gray>v<version></gray> <dark_gray>·</dark_gray> <gray>API <api>"
-    - "[msg]     <gray>Status:</gray> <white><status>"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <white><name> <gray>v<version></gray> <dark_gray>·</dark_gray> <gray>API <api>"
+    - "[msg] <reset>   <gray>Status:</gray> <white><status>"
 
   # Shown instead of the status when an RCP reported a raw error (for example, ConnectException)
   status-unreachable: "unreachable"
 
   # React RCP updates. <version>, <channel>, <state>, <checked>
   react:
-    - "[msg]   <dark_gray>»</dark_gray> <white>React RCP <version> <dark_gray>·</dark_gray> <gray><channel>"
-    - "[msg]     <gray>Status:</gray> <white><state> <dark_gray>·</dark_gray> <gray>Checked: <checked>"
+    - "[msg] <reset> <dark_gray>»</dark_gray> <white>React RCP <version> <dark_gray>·</dark_gray> <gray><channel>"
+    - "[msg] <reset>   <gray>Status:</gray> <white><state>"
+    - "[msg] <reset>   <gray>Check:</gray> <white><checked>"
+    - "[msg] <reset>"
 
 # /react test - safe dev/QA tools: no punishments, no VL changes, no history
 test:
 
   # /react test without arguments
   usage:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Test commands:"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react test alert [player] [check] [vl]</color>"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react test inference [player] [probability]</color>"
-    - "[msg]   <gray>Safe: no punishments, no VL, no history"
+    - "[msg] <reset>"
+    - "[msg] <reset> <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <white>Test commands:"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react test alert [player] [check] [vl]</color>"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react test inference [player] [probability]</color>"
+    - "[msg] <reset> <gray>Safe: no punishments, no VL, no history"
+    - "[msg] <reset>"
 
   # A synthetic alert was published. <player>, <check>, <vl>
   alert-sent:
@@ -225,10 +235,10 @@ test:
   # <player>, <probability> in %, <threshold> in %, <verdict>
   inference:
     - "[msg] <reset>"
-    - "[msg]  <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <white>Test analysis</white> <gray>→</gray> <color:#eb2544><player></color>"
-    - "[msg]  <gray>Probability: <white><probability>%"
-    - "[msg]  <gray>Threshold: <white><threshold>%"
-    - "[msg]  <gray>Verdict: <verdict>"
+    - "[msg] <reset> <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <white>Test analysis</white> <gray>→</gray> <color:#eb2544><player></color>"
+    - "[msg] <reset> <gray>Probability: <white><probability>%"
+    - "[msg] <reset> <gray>Threshold: <white><threshold>%"
+    - "[msg] <reset> <gray>Verdict: <verdict>"
     - "[msg] <reset>"
 
   # Nobody to test on: the sender is not a player and nobody is online
@@ -256,20 +266,22 @@ help:
 
   # /react with no arguments
   root:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Commands:"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react help</color> <white>Show this help"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react checks</color> <white>List configured checks"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react alerts [players]</color> <white>Toggle alerts"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react monitor [players]</color> <white>Toggle analysis monitoring"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react history [player] [page]</color> <white>View analysis history"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react debug [players] [check]</color> <white>Show check debug lines"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react bypass \\<players> [time] [check]</color> <white>Grant a bypass"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react bypass remove \\<players> [check]</color> <white>Remove a bypass"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react bypass list</color> <white>List active bypasses"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react reload</color> <white>Reload configs"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react reboot [target]</color> <white>Reboot plugin or extensions"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react rcps</color> <white>List installed RCPs"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react test</color> <white>Safe alert and analysis tests"
+    - "[msg] <reset>"
+    - "[msg] <reset> <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <white>Commands:"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react help</color> <white>Show this help"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react checks</color> <white>List configured checks"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react alerts [players]</color> <white>Toggle alerts"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react monitor [players]</color> <white>Toggle monitoring"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react history [player] [page]</color> <white>View history"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react debug [players] [check]</color> <white>Check debug"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react bypass \\<players> [time] [check]</color> <white>Grant bypass"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react bypass remove \\<players> [check]</color> <white>Remove bypass"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react bypass list</color> <white>List active bypasses"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react reload</color> <white>Reload configs"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react reboot [target]</color> <white>Reboot plugin or extensions"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react rcps</color> <white>List installed RCPs"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react test</color> <white>Safe alert and analysis tests"
+    - "[msg] <reset>"
 
   # No permission for the command
   no-permission:
@@ -278,7 +290,7 @@ help:
 
   # Unknown command or wrong arguments
   unknown-command:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <color:#ff3655>Unknown command or invalid arguments.</color> <white>Use <click:run_command:'/react'><u>/react</u></click> for help."
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <color:#ff3655>Unknown command.</color> <white>See <click:run_command:'/react'><u>/react</u></click>"
     - "[sound] block.note_block.bass;0.8;0.8"
 
   # Player-only command

@@ -104,11 +104,12 @@ bypass:
 
   # <count> - сколько игроков онлайн с обходом
   list-header:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Обходы: <color:#eb2544><count>"
+    - "[msg] <reset>"
+    - "[msg] <reset> <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <white>Обходы: <color:#eb2544><count>"
 
   # <player>, <check>, <duration> - сколько осталось
   list-entry:
-    - "[msg]   <dark_gray>•</dark_gray> <white><player> <dark_gray>→</dark_gray> <white><check> <dark_gray>·</dark_gray> <gray><duration>"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <white><player> <dark_gray>→</dark_gray> <white><check> <dark_gray>·</dark_gray> <gray><duration>"
 
   list-empty:
     - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Ни у кого из игроков онлайн нет обхода."
@@ -124,8 +125,10 @@ bypass:
 
   # /react bypass без аргументов
   usage:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>/react bypass \\<игроки> [время] [проверка]"
-    - "[msg]   <gray>remove \\<игроки> [проверка] | list"
+    - "[msg] <reset>"
+    - "[msg] <reset> <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <white>/react bypass \\<игроки> [время] [проверка]"
+    - "[msg] <reset> <gray>remove \\<игроки> [проверка] | list"
+    - "[msg] <reset>"
 
 reload:
 
@@ -142,7 +145,7 @@ reload:
     - "[sound] entity.player.levelup;1.0;1.0"
 
   on-failure:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <color:#ff3655>Не удалось перезагрузить плагин. Подробности в консоли."
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <color:#ff3655>Не удалось перезагрузить. Смотри консоль."
     - "[sound] block.note_block.bass;1.0;0.8"
 
 # /react reboot
@@ -171,10 +174,12 @@ reboot:
 
   # <loaded>, <unloaded>, <failed> - имена или "-"
   extensions-done:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Перезапуск расширений завершён:</white>"
-    - "[msg]   <dark_gray>•</dark_gray> <gray>Загружены:</gray> <white><loaded>"
-    - "[msg]   <dark_gray>•</dark_gray> <gray>Выгружены:</gray> <white><unloaded>"
-    - "[msg]   <dark_gray>•</dark_gray> <gray>Ошибки:</gray> <color:#ff3655><failed>"
+    - "[msg] <reset>"
+    - "[msg] <reset> <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <white>Перезапуск расширений завершён:</white>"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <gray>Загружены:</gray> <white><loaded>"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <gray>Выгружены:</gray> <white><unloaded>"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <gray>Ошибки:</gray> <color:#ff3655><failed>"
+    - "[msg] <reset>"
     - "[sound] block.note_block.pling;0.7;1.0"
 
   # Цель <target> не найдена
@@ -187,34 +192,39 @@ rcps:
 
   # <count> - сколько RCP загружено
   header:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>RCP: <color:#eb2544><count>"
+    - "[msg] <reset>"
+    - "[msg] <reset> <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <white>RCP: <color:#eb2544><count>"
 
   # Одна RCP без статуса. <name>, <version>, <api> - версия API
   entry:
-    - "[msg]   <dark_gray>•</dark_gray> <white><name> <gray>v<version></gray> <dark_gray>·</dark_gray> <gray>API <api>"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <white><name> <gray>v<version></gray> <dark_gray>·</dark_gray> <gray>API <api>"
 
   # Одна RCP со статусом. <status> - что она о себе пишет
   entry-with-status:
-    - "[msg]   <dark_gray>•</dark_gray> <white><name> <gray>v<version></gray> <dark_gray>·</dark_gray> <gray>API <api>"
-    - "[msg]     <gray>Статус:</gray> <white><status>"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <white><name> <gray>v<version></gray> <dark_gray>·</dark_gray> <gray>API <api>"
+    - "[msg] <reset>   <gray>Статус:</gray> <white><status>"
 
   # Вместо статуса, когда RCP вернула сырую ошибку (например, ConnectException)
   status-unreachable: "недоступен"
 
   # Обновление React RCP. <version>, <channel>, <state>, <checked>
   react:
-    - "[msg]   <dark_gray>»</dark_gray> <white>React RCP <version> <dark_gray>·</dark_gray> <gray><channel>"
-    - "[msg]     <gray>Статус:</gray> <white><state> <dark_gray>·</dark_gray> <gray>Проверено: <checked>"
+    - "[msg] <reset> <dark_gray>»</dark_gray> <white>React RCP <version> <dark_gray>·</dark_gray> <gray><channel>"
+    - "[msg] <reset>   <gray>Статус:</gray> <white><state>"
+    - "[msg] <reset>   <gray>Проверка:</gray> <white><checked>"
+    - "[msg] <reset>"
 
 # /react test - безопасные dev/QA-инструменты: без наказаний, VL и истории
 test:
 
   # /react test без аргументов
   usage:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Тестовые команды:"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react test alert [игрок] [проверка] [vl]</color>"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react test inference [игрок] [вероятность]</color>"
-    - "[msg]   <gray>Безопасно: без наказаний, VL и истории"
+    - "[msg] <reset>"
+    - "[msg] <reset> <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <white>Тестовые команды:"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react test alert [игрок] [проверка] [vl]</color>"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react test inference [игрок] [вероятность]</color>"
+    - "[msg] <reset> <gray>Безопасно: без наказаний, VL и истории"
+    - "[msg] <reset>"
 
   # Тестовый алерт отправлен. <player>, <check>, <vl>
   alert-sent:
@@ -224,10 +234,10 @@ test:
   # <player>, <probability> в %, <threshold> в %, <verdict>
   inference:
     - "[msg] <reset>"
-    - "[msg]  <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <white>Тестовый анализ</white> <gray>→</gray> <color:#eb2544><player></color>"
-    - "[msg]  <gray>Вероятность: <white><probability>%"
-    - "[msg]  <gray>Порог: <white><threshold>%"
-    - "[msg]  <gray>Вердикт: <verdict>"
+    - "[msg] <reset> <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <white>Тестовый анализ</white> <gray>→</gray> <color:#eb2544><player></color>"
+    - "[msg] <reset> <gray>Вероятность: <white><probability>%"
+    - "[msg] <reset> <gray>Порог: <white><threshold>%"
+    - "[msg] <reset> <gray>Вердикт: <verdict>"
     - "[msg] <reset>"
 
   # Не на ком тестировать: отправитель не игрок и никого нет онлайн
@@ -255,20 +265,22 @@ help:
 
   # /react без аргументов
   root:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Команды:"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react help</color> <white>Показать эту справку"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react checks</color> <white>Список настроенных проверок"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react alerts [игроки]</color> <white>Управление оповещениями"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react monitor [игроки]</color> <white>Мониторинг аналитики"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react history [игрок] [страница]</color> <white>История анализа"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react debug [игроки] [проверка]</color> <white>Отладка проверок"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react bypass \\<игроки> [время] [проверка]</color> <white>Выдать обход"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react bypass remove \\<игроки> [проверка]</color> <white>Снять обход"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react bypass list</color> <white>Список обходов"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react reload</color> <white>Перезагрузка конфигов"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react reboot [цель]</color> <white>Перезапуск плагина или расширений"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react rcps</color> <white>Установленные RCP"
-    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react test</color> <white>Безопасные тесты алертов и анализа"
+    - "[msg] <reset>"
+    - "[msg] <reset> <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <white>Команды:"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react help</color> <white>Показать эту справку"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react checks</color> <white>Список настроенных проверок"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react alerts [игроки]</color> <white>Управление оповещениями"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react monitor [игроки]</color> <white>Мониторинг аналитики"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react history [игрок] [страница]</color> <white>История анализа"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react debug [игроки] [проверка]</color> <white>Отладка проверок"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react bypass \\<игроки> [время] [проверка]</color> <white>Дать обход"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react bypass remove \\<игроки> [проверка]</color> <white>Снять обход"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react bypass list</color> <white>Список обходов"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react reload</color> <white>Перезагрузка конфигов"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react reboot [цель]</color> <white>Перезапуск плагина/расширений"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react rcps</color> <white>Установленные RCP"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react test</color> <white>Безопасные тесты алертов и анализа"
+    - "[msg] <reset>"
 
   # Нет прав на команду
   no-permission:
@@ -277,7 +289,7 @@ help:
 
   # Неизвестная команда или неверные аргументы
   unknown-command:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <color:#ff3655>Неизвестная команда или неверные аргументы.</color> <white>Список: <click:run_command:'/react'><u>/react</u></click>"
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <color:#ff3655>Неизвестная команда.</color> <white>Список:<click:run_command:'/react'><u>/react</u></click>"
     - "[sound] block.note_block.bass;0.8;0.8"
 
   # Команда только для игроков

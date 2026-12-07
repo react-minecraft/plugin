@@ -179,7 +179,7 @@ public abstract class ReportToggleArgument extends LocalArgument implements Relo
             return;
         }
 
-        final String checkName = check == null ? "*" : check;
+        final String checkName = check == null ? texts.allChecks() : check;
         this.enabledPlayersActions.run(
                 sender,
                 text -> text

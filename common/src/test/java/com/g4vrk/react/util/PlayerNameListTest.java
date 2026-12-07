@@ -24,7 +24,12 @@ class PlayerNameListTest {
             "<count> игрок",
             "<count> игрока",
             "<count> игроков",
-            Map.of()
+            Map.of(),
+            "",
+            "d",
+            "h",
+            "m",
+            "s"
     );
 
     @Test

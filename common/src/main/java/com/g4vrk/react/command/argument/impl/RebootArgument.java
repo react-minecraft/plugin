@@ -168,6 +168,17 @@ public final class RebootArgument extends LocalArgument implements ReloadObserve
             final @NotNull String target
     ) {
 
+        boolean known = false;
+        for (final String candidate : extensions.targets()) {
+            if (candidate.equalsIgnoreCase(target)) {
+                known = true;
+                break;
+            }
+        }
+        if (!known) {
+            extensionsUnknown.run(sender, text -> text.replace("<target>", target));
+            return;
+        }
         extensionsStarting.run(sender, text -> text.replace("<target>", target));
         extensions.reboot(target).whenComplete((result, failure) -> {
             scheduler.schedule(() -> {

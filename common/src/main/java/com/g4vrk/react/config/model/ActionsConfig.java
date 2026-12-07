@@ -77,7 +77,8 @@ public record ActionsConfig(
             List<String> listEntry,
             List<String> listEmpty,
             String allChecks,
-            String forever
+            String forever,
+            List<String> usage
     ) {
     }
 
@@ -107,7 +108,8 @@ public record ActionsConfig(
             List<String> header,
             List<String> entry,
             List<String> entryWithStatus,
-            List<String> react
+            List<String> react,
+            String statusUnreachable
     ) {
     }
 
@@ -129,7 +131,12 @@ public record ActionsConfig(
             String playersOne,
             String playersFew,
             String playersMany,
-            Map<String, String> updateLabels
+            Map<String, String> updateLabels,
+            String allChecks,
+            String unitDay,
+            String unitHour,
+            String unitMinute,
+            String unitSecond
     ) {
     }
 

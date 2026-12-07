@@ -122,6 +122,11 @@ bypass:
   all-checks: "all checks"
   forever: "forever"
 
+  # /react bypass without arguments
+  usage:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>/react bypass \\<players> [time] [check]"
+    - "[msg]   <gray>remove \\<players> [check] | list"
+
 # Plugin reload actions
 reload:
 
@@ -194,6 +199,9 @@ rcps:
     - "[msg]   <dark_gray>•</dark_gray> <white><name> <gray>v<version></gray> <dark_gray>·</dark_gray> <gray>API <api>"
     - "[msg]     <gray>Status:</gray> <white><status>"
 
+  # Shown instead of the status when an RCP reported a raw error (for example, ConnectException)
+  status-unreachable: "unreachable"
+
   # React RCP updates. <version>, <channel>, <state>, <checked>
   react:
     - "[msg]   <dark_gray>»</dark_gray> <white>React RCP <version> <dark_gray>·</dark_gray> <gray><channel>"
@@ -265,6 +273,13 @@ texts:
   players-one: "<count> players"
   players-few: "<count> players"
   players-many: "<count> players"
+
+  # <check> when a command covers every check; unit suffixes of durations (1d 2h 3m 4s)
+  all-checks: "all checks"
+  unit-day: "d"
+  unit-hour: "h"
+  unit-minute: "m"
+  unit-second: "s"
   update-labels:
     release: "stable releases"
     prerelease: "nightly"

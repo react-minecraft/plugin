@@ -66,6 +66,7 @@ public final class BypassArgument extends LocalArgument implements ReloadObserve
     private volatile ExecutableActionList<? super Audience> listHeader;
     private volatile ExecutableActionList<? super Audience> listEntry;
     private volatile ExecutableActionList<? super Audience> listEmpty;
+    private volatile ExecutableActionList<? super Audience> usage;
     private volatile String allChecks;
     private volatile String forever;
     private volatile ActionsConfig.TextAction texts;
@@ -100,6 +101,7 @@ public final class BypassArgument extends LocalArgument implements ReloadObserve
         this.listHeader = actionParser.parseAll(bypass.listHeader());
         this.listEntry = actionParser.parseAll(bypass.listEntry());
         this.listEmpty = actionParser.parseAll(bypass.listEmpty());
+        this.usage = actionParser.parseAll(bypass.usage());
         this.allChecks = bypass.allChecks();
         this.forever = bypass.forever();
         this.texts = config.texts();
@@ -151,6 +153,8 @@ public final class BypassArgument extends LocalArgument implements ReloadObserve
                             final Collection<PlatformPlayer> players = context.get(PLAYERS);
                             remove(context.sender(), players, context.getOrDefault(CHECK, null));
                         }),
+                root()
+                        .handler(context -> usage.run(context.sender())),
                 root()
                         .literal("list")
                         .handler(context -> list(context.sender()))
@@ -337,13 +341,14 @@ public final class BypassArgument extends LocalArgument implements ReloadObserve
 
     }
 
-    private static @NotNull String format(
+    private @NotNull String format(
             final @NotNull Duration duration
     ) {
 
         final long seconds = Math.max(0L, duration.getSeconds());
         final long[] parts = {seconds / 86_400L, seconds / 3_600L % 24L, seconds / 60L % 60L, seconds % 60L};
-        final char[] units = {'d', 'h', 'm', 's'};
+        final ActionsConfig.TextAction units = texts;
+        final String[] suffixes = {units.unitDay(), units.unitHour(), units.unitMinute(), units.unitSecond()};
         final StringBuilder builder = new StringBuilder(16);
         for (int index = 0; index < parts.length; index++) {
             if (parts[index] <= 0L) {
@@ -352,9 +357,9 @@ public final class BypassArgument extends LocalArgument implements ReloadObserve
             if (!builder.isEmpty()) {
                 builder.append(' ');
             }
-            builder.append(parts[index]).append(units[index]);
+            builder.append(parts[index]).append(suffixes[index]);
         }
-        return builder.isEmpty() ? "0s" : builder.toString();
+        return builder.isEmpty() ? "0" + suffixes[3] : builder.toString();
 
     }
 

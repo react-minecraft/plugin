@@ -122,6 +122,11 @@ bypass:
   all-checks: "все проверки"
   forever: "навсегда"
 
+  # /react bypass без аргументов
+  usage:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>/react bypass \\<игроки> [время] [проверка]"
+    - "[msg]   <gray>remove \\<игроки> [проверка] | list"
+
 reload:
 
   # Действия при начале перезагрузки
@@ -193,6 +198,9 @@ rcps:
     - "[msg]   <dark_gray>•</dark_gray> <white><name> <gray>v<version></gray> <dark_gray>·</dark_gray> <gray>API <api>"
     - "[msg]     <gray>Статус:</gray> <white><status>"
 
+  # Вместо статуса, когда RCP вернула сырую ошибку (например, ConnectException)
+  status-unreachable: "недоступен"
+
   # Обновление React RCP. <version>, <channel>, <state>, <checked>
   react:
     - "[msg]   <dark_gray>»</dark_gray> <white>React RCP <version> <dark_gray>·</dark_gray> <gray><channel>"
@@ -263,6 +271,13 @@ texts:
   players-one: "<count> игрок"
   players-few: "<count> игрока"
   players-many: "<count> игроков"
+
+  # <check>, когда команда охватывает все проверки; суффиксы времени (1д 2ч 3м 4с)
+  all-checks: "все проверки"
+  unit-day: "д"
+  unit-hour: "ч"
+  unit-minute: "м"
+  unit-second: "с"
   update-labels:
     release: "стабильные релизы"
     prerelease: "ночные сборки"

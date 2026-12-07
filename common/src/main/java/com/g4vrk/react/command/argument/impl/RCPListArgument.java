@@ -23,11 +23,14 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * {@code /react rcps}: every loaded RCP, and how the React RCP was last updated.
  */
 public final class RCPListArgument extends LocalArgument implements ReloadObserver<ActionsConfig> {
+
+    private static final Pattern RAW_ERROR = Pattern.compile("^[\\w.]+(Exception|Error)\\b");
 
     private final CommandBuilderFactory builderFactory;
     private final ActionParser<Audience> actionParser;
@@ -40,6 +43,7 @@ public final class RCPListArgument extends LocalArgument implements ReloadObserv
     private volatile ExecutableActionList<? super Audience> entryWithStatus;
     private volatile ExecutableActionList<? super Audience> react;
     private volatile ActionsConfig.TextAction texts;
+    private volatile String unreachable;
 
     public RCPListArgument(
             final @NotNull CommandBuilderFactory builderFactory,
@@ -67,6 +71,7 @@ public final class RCPListArgument extends LocalArgument implements ReloadObserv
         this.entry = actionParser.parseAll(rcps.entry());
         this.entryWithStatus = actionParser.parseAll(rcps.entryWithStatus());
         this.react = actionParser.parseAll(rcps.react());
+        this.unreachable = rcps.statusUnreachable();
         this.texts = config.texts();
 
     }
@@ -96,7 +101,7 @@ public final class RCPListArgument extends LocalArgument implements ReloadObserv
                                         "<api>",
                                         Integer.toString(metadata.apiVersion()),
                                         "<status>",
-                                        status == null ? "" : status
+                                        status == null ? "" : displayStatus(status)
                                 )
                         );
                     }
@@ -123,6 +128,12 @@ public final class RCPListArgument extends LocalArgument implements ReloadObserv
                     );
                     notices.print(sender);
                 });
+
+    }
+
+    private @NotNull String displayStatus(final @NotNull String status) {
+
+        return RAW_ERROR.matcher(status).find() ? unreachable : status;
 
     }
 

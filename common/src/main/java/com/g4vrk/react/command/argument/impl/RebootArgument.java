@@ -19,24 +19,24 @@ import com.g4vrk.text.LegacySerializerRegistry;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.incendo.cloud.Command;
-import org.incendo.cloud.key.CloudKey;
-import org.incendo.cloud.parser.standard.StringParser;
-import org.incendo.cloud.suggestion.Suggestion;
-import org.incendo.cloud.suggestion.SuggestionProvider;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
  * {@code /react reboot}: reboots React (when supported by the active platform) or extensions.
  */
 public final class RebootArgument extends LocalArgument implements ReloadObserver<ActionsConfig> {
 
-    private static final CloudKey<String> TARGET = CloudKey.of("target", String.class);
     private static final List<String> GROUPS = List.of(ExtensionManager.ALL, ExtensionManager.RCP, ExtensionManager.ADDONS);
 
+    private final Set<String> registered = ConcurrentHashMap.newKeySet();
     private final CommandBuilderFactory builderFactory;
     private final ReactPlatform platform;
     private final ActionParser<Audience> actionParser;
@@ -49,6 +49,8 @@ public final class RebootArgument extends LocalArgument implements ReloadObserve
     private volatile ExecutableActionList<? super Audience> extensionsDone;
     private volatile ExecutableActionList<? super Audience> extensionsUnknown;
     private volatile PluginRebootMessage messages;
+    private volatile Consumer<Command.Builder<PlatformSender>> registrar;
+    private volatile Runnable refresh;
 
     public RebootArgument(
             final @NotNull CommandBuilderFactory builderFactory,
@@ -113,23 +115,52 @@ public final class RebootArgument extends LocalArgument implements ReloadObserve
                     .literal(group)
                     .handler(context -> rebootExtensions(context.sender(), group)));
         }
-        builds.add(root()
-                .required(
-                        TARGET,
-                        StringParser.stringParser(),
-                        SuggestionProvider.blocking((context, input) -> {
-                            final List<String> targets = extensions.targets();
-                            final List<Suggestion> suggestions = new ArrayList<>(targets.size());
-                            for (final String candidate : targets) {
-                                if (!GROUPS.contains(candidate)) {
-                                    suggestions.add(Suggestion.suggestion(candidate));
-                                }
-                            }
-                            return suggestions;
-                        })
-                )
-                .handler(context -> rebootExtensions(context.sender(), context.get(TARGET))));
         return builds;
+
+    }
+
+    /**
+     * Sets how late literals are registered and how the client tree is refreshed.
+     *
+     * @param registrar registers one more {@code /react reboot <name>} builder
+     * @param refresh re-sends the command tree to players
+     */
+    public void bind(
+            final @NotNull Consumer<Command.Builder<PlatformSender>> registrar,
+            final @NotNull Runnable refresh
+    ) {
+
+        this.registrar = registrar;
+        this.refresh = refresh;
+
+    }
+
+    /**
+     * Registers a literal for every loaded extension name not seen yet, so an unknown name is a
+     * red literal on the client. Called after extensions start and after each extension reboot.
+     *
+     */
+    public void syncTargets() {
+
+        final Consumer<Command.Builder<PlatformSender>> registrar = this.registrar;
+        final Runnable refresh = this.refresh;
+        if (registrar == null || refresh == null) {
+            return;
+        }
+        boolean added = false;
+        for (final String candidate : extensions.targets()) {
+            final String key = candidate.toLowerCase(Locale.ROOT);
+            if (GROUPS.contains(key) || !registered.add(key)) {
+                continue;
+            }
+            registrar.accept(root()
+                    .literal(candidate)
+                    .handler(context -> rebootExtensions(context.sender(), candidate)));
+            added = true;
+        }
+        if (added) {
+            refresh.run();
+        }
 
     }
 
@@ -189,6 +220,7 @@ public final class RebootArgument extends LocalArgument implements ReloadObserve
         extensionsStarting.run(sender, text -> text.replace("<target>", target));
         extensions.reboot(target).whenComplete((result, failure) -> {
             scheduler.schedule(() -> {
+                syncTargets();
                 if (failure != null) {
                     React.INSTANCE.logger().error("Could not reboot '{}'", target, failure);
                     return;

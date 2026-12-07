@@ -55,6 +55,7 @@ public final class CommandService {
     private final CommandBuilderFactory builderFactory;
 
     private List<ReloadObserver<ActionsConfig>> observers = List.of();
+    private volatile RebootArgument rebootArgument;
 
     public CommandService(
             final @NotNull PlatformCommandBridge platformCommands
@@ -94,6 +95,8 @@ public final class CommandService {
         final DebugArgument debug = new DebugArgument(builderFactory, platformCommands, parser);
         final BypassArgument bypass = new BypassArgument(builderFactory, platformCommands, parser, actions, playerRegistry);
         final TestArgument test = new TestArgument(builderFactory, platformCommands, parser, actions, playerRegistry);
+        reboot.bind(manager::command, () -> platformCommands.onCommandsChanged("react"));
+        this.rebootArgument = reboot;
         this.observers = List.of(help, alerts, monitor, debug, bypass, reload, reboot, rcps, test);
 
         manager.command(builderFactory.create().handler(context -> help.root(context.sender())));
@@ -120,6 +123,18 @@ public final class CommandService {
                 new CheckListArgument(builderFactory)
         )) {
             argument.builds().forEach(manager::command);
+        }
+
+    }
+
+    /**
+     * Adds a {@code /react reboot <name>} literal for each loaded extension, so unknown names are red.
+     */
+    public void syncRebootTargets() {
+
+        final RebootArgument active = rebootArgument;
+        if (active != null) {
+            active.syncTargets();
         }
 
     }

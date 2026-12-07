@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Verifies immutability, bounds validation, and defensive copies across React's API value types.
  */
-final class ApiValueContractsTest {
+final class APIValueContractsTest {
 
     @Test
     void inferenceResultRejectsOutOfRangeOrMalformedInputs() {

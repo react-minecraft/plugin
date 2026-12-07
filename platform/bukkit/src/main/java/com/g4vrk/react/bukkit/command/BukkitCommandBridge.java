@@ -230,9 +230,23 @@ public final class BukkitCommandBridge implements PlatformCommandBridge {
             super(plugin, coordinator, mapper);
         }
 
+        private CommandRegistrationHandler<PlatformSender> original;
+
+        /**
+         * Cloud's async suggestion listener casts this to {@code BukkitPluginRegistrationHandler},
+         * so expose the original handler even after the wrapper has been installed internally.
+         */
+        @Override
+        public @NotNull CommandRegistrationHandler<PlatformSender> commandRegistrationHandler() {
+
+            return original != null ? original : super.commandRegistrationHandler();
+
+        }
+
         void keepBukkitRoots() {
 
             final CommandRegistrationHandler<PlatformSender> bukkit = commandRegistrationHandler();
+            this.original = bukkit;
             final Set<String> roots = new HashSet<>();
             /*
              * Paper reads Brigadier roots asynchronously. Keep the Bukkit command adapters in

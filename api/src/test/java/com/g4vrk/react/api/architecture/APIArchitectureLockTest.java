@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Enforces module isolation, public API documentation/annotations, closed enums, and abstraction
  * boundaries for the {@code api} module.
  */
-final class ApiArchitectureLockTest {
+final class APIArchitectureLockTest {
 
     private static final Pattern PACKAGE_PATTERN = Pattern.compile("^package\\s+([\\w.]+);", Pattern.MULTILINE);
     private static final Pattern IMPORT_PATTERN = Pattern.compile("^import\\s+(?:static\\s+)?([\\w.*]+);", Pattern.MULTILINE);

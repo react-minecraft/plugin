@@ -229,6 +229,7 @@ public final class React {
         listeners.register(configs, playerRegistry, playerFactory, storageManager, rcpHost, updateNotifier::join);
 
         logger.info("Starting addons and RCP providers...");
+        final CommandService activeCommands = commands;
         final ExtensionManager activeExtensions = extensions;
         final UpdateService activeUpdates = updates;
         activeExtensions.start(activeUpdates::onStart).whenComplete((ignored, error) -> {
@@ -236,6 +237,7 @@ public final class React {
                 logger.error("Failed to start addons and RCP providers", error);
                 return;
             }
+            activeCommands.syncRebootTargets();
             synchronized (this) {
                 if (!terminated && updates == activeUpdates && extensions == activeExtensions) {
                     activeUpdates.start(activeExtensions);

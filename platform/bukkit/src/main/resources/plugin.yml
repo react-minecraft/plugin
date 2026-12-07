@@ -52,6 +52,7 @@ permissions:
       react.command.link: true
       react.command.rcps: true
       react.command.history: true
+      react.command.test: true
       react.command.bypass: true
       react.debug: true
       react.alerts: true
@@ -63,6 +64,8 @@ permissions:
   react.command.link:
     default: op
   react.command.rcps:
+    default: op
+  react.command.test:
     default: op
   react.command.history:
     default: op

@@ -18,6 +18,7 @@ import com.g4vrk.react.command.argument.impl.MonitorArgument;
 import com.g4vrk.react.command.argument.impl.RCPListArgument;
 import com.g4vrk.react.command.argument.impl.RebootArgument;
 import com.g4vrk.react.command.argument.impl.ReloadArgument;
+import com.g4vrk.react.command.argument.impl.TestArgument;
 import com.g4vrk.react.command.builder.CommandBuilderFactory;
 import com.g4vrk.react.config.model.ActionsConfig;
 import com.g4vrk.react.extension.ExtensionManager;
@@ -92,7 +93,8 @@ public final class CommandService {
         final RCPListArgument rcps = new RCPListArgument(builderFactory, parser, actions, host, updates, notices);
         final DebugArgument debug = new DebugArgument(builderFactory, platformCommands, parser);
         final BypassArgument bypass = new BypassArgument(builderFactory, platformCommands, parser, actions, playerRegistry);
-        this.observers = List.of(help, alerts, monitor, debug, bypass, reload, reboot, rcps);
+        final TestArgument test = new TestArgument(builderFactory, platformCommands, parser, actions, playerRegistry);
+        this.observers = List.of(help, alerts, monitor, debug, bypass, reload, reboot, rcps, test);
 
         manager.command(builderFactory.create().handler(context -> help.root(context.sender())));
         manager.command(builderFactory.create()
@@ -114,6 +116,7 @@ public final class CommandService {
                 reboot,
                 new HistoryArgument(builderFactory, platformCommands, historyPrinter, playerRegistry, help::playerOnly),
                 rcps,
+                test,
                 new CheckListArgument(builderFactory)
         )) {
             argument.builds().forEach(manager::command);

@@ -17,6 +17,7 @@ public record ActionsConfig(
         Reload reload,
         Reboot reboot,
         RcpAction rcps,
+        TestAction test,
         UpdateAction updates,
         Help help,
         TextAction texts
@@ -110,6 +111,20 @@ public record ActionsConfig(
             List<String> entryWithStatus,
             List<String> react,
             String statusUnreachable
+    ) {
+    }
+
+    /**
+     * The replies of {@code /react test}. {@code flagged} and {@code clean} fill {@code <verdict>}.
+     */
+    @ConfigSerializable
+    public record TestAction(
+            List<String> usage,
+            List<String> alertSent,
+            List<String> inference,
+            List<String> noPlayer,
+            String flagged,
+            String clean
     ) {
     }
 

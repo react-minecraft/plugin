@@ -207,6 +207,39 @@ rcps:
     - "[msg]   <dark_gray>»</dark_gray> <white>React RCP <version> <dark_gray>·</dark_gray> <gray><channel>"
     - "[msg]     <gray>Status:</gray> <white><state> <dark_gray>·</dark_gray> <gray>Checked: <checked>"
 
+# /react test - safe dev/QA tools: no punishments, no VL changes, no history
+test:
+
+  # /react test without arguments
+  usage:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Test commands:"
+    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react test alert [player] [check] [vl]</color>"
+    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react test inference [player] [probability]</color>"
+    - "[msg]   <gray>Safe: no punishments, no VL, no history"
+
+  # A synthetic alert was published. <player>, <check>, <vl>
+  alert-sent:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Test alert sent: <color:#eb2544><player></color> <dark_gray>→</dark_gray> <check> <gray>(x<vl>)"
+
+  # A synthetic analysis, shown only to the sender.
+  # <player>, <probability> in %, <threshold> in %, <verdict>
+  inference:
+    - "[msg] <reset>"
+    - "[msg]  <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <white>Test analysis</white> <gray>→</gray> <color:#eb2544><player></color>"
+    - "[msg]  <gray>Probability: <white><probability>%"
+    - "[msg]  <gray>Threshold: <white><threshold>%"
+    - "[msg]  <gray>Verdict: <verdict>"
+    - "[msg] <reset>"
+
+  # Nobody to test on: the sender is not a player and nobody is online
+  no-player:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <color:#ff3655>No player to test on."
+    - "[sound] block.note_block.bass;1.0;0.8"
+
+  # <verdict> in the analysis above
+  flagged: "<color:#ff3655>flagged"
+  clean: "<color:#11ff11>clean"
+
 # Update notifications, for alert recipients and players with react.notify.update on join
 updates:
 
@@ -236,6 +269,7 @@ help:
     - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react reload</color> <white>Reload configs"
     - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react reboot [target]</color> <white>Reboot plugin or extensions"
     - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react rcps</color> <white>List installed RCPs"
+    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react test</color> <white>Safe alert and analysis tests"
 
   # No permission for the command
   no-permission:

@@ -206,6 +206,39 @@ rcps:
     - "[msg]   <dark_gray>»</dark_gray> <white>React RCP <version> <dark_gray>·</dark_gray> <gray><channel>"
     - "[msg]     <gray>Статус:</gray> <white><state> <dark_gray>·</dark_gray> <gray>Проверено: <checked>"
 
+# /react test - безопасные dev/QA-инструменты: без наказаний, VL и истории
+test:
+
+  # /react test без аргументов
+  usage:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Тестовые команды:"
+    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react test alert [игрок] [проверка] [vl]</color>"
+    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react test inference [игрок] [вероятность]</color>"
+    - "[msg]   <gray>Безопасно: без наказаний, VL и истории"
+
+  # Тестовый алерт отправлен. <player>, <check>, <vl>
+  alert-sent:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Тестовый алерт: <color:#eb2544><player></color> <dark_gray>→</dark_gray> <check> <gray>(x<vl>)"
+
+  # Тестовый анализ, виден только отправителю.
+  # <player>, <probability> в %, <threshold> в %, <verdict>
+  inference:
+    - "[msg] <reset>"
+    - "[msg]  <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <white>Тестовый анализ</white> <gray>→</gray> <color:#eb2544><player></color>"
+    - "[msg]  <gray>Вероятность: <white><probability>%"
+    - "[msg]  <gray>Порог: <white><threshold>%"
+    - "[msg]  <gray>Вердикт: <verdict>"
+    - "[msg] <reset>"
+
+  # Не на ком тестировать: отправитель не игрок и никого нет онлайн
+  no-player:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <color:#ff3655>Нет игрока для теста."
+    - "[sound] block.note_block.bass;1.0;0.8"
+
+  # <verdict> в анализе выше
+  flagged: "<color:#ff3655>флаг"
+  clean: "<color:#11ff11>чисто"
+
 # Уведомления об обновлениях: получателям алертов и игрокам с react.notify.update при входе
 updates:
 
@@ -235,6 +268,7 @@ help:
     - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react reload</color> <white>Перезагрузка конфигов"
     - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react reboot [цель]</color> <white>Перезапуск плагина или расширений"
     - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react rcps</color> <white>Установленные RCP"
+    - "[msg]   <dark_gray>•</dark_gray> <color:#eb2544>/react test</color> <white>Безопасные тесты алертов и анализа"
 
   # Нет прав на команду
   no-permission:

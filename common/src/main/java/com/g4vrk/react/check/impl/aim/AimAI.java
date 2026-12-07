@@ -31,7 +31,7 @@ import org.jetbrains.annotations.NotNull;
 )
 public final class AimAI extends Check implements ReloadObserver<AimAIConfig> {
 
-    static final double DECISION_THRESHOLD = 0.9D;
+    public static final double DECISION_THRESHOLD = 0.9D;
 
     private volatile DecayStrategy decayStrategy = NoDecay.INSTANCE;
 
@@ -143,7 +143,7 @@ public final class AimAI extends Check implements ReloadObserver<AimAIConfig> {
 
     }
 
-    static boolean isFlagged(final double probability) {
+    public static boolean isFlagged(final double probability) {
 
         return probability >= DECISION_THRESHOLD;
     }

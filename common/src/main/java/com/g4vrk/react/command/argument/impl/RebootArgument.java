@@ -27,6 +27,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * {@code /react reboot}: reboots React (when supported by the active platform) or extensions.
@@ -144,22 +145,28 @@ public final class RebootArgument extends LocalArgument implements ReloadObserve
             final @NotNull PlatformSender sender
     ) {
 
-        final PreparedPluginReboot reboot;
-        try {
-            reboot = platform.preparePluginReboot(sender, messages);
-        } catch (final IllegalStateException refused) {
-            React.INSTANCE.logger().warn("React reboot refused: {}", refused.getMessage());
-            final String reason = String.valueOf(refused.getMessage());
-            cancelled.run(sender, text -> text.replace("<reason>", reason));
-            return;
-        }
-        starting.run(
-                sender,
-                text -> text
-                        .replace("<jar>", reboot.artifactName())
-                        .replace("<version>", reboot.newVersion())
-        );
-        reboot.schedule();
+        /*
+         * Jar lookup and version reading scan the plugins directory: keep that off the server thread.
+         * Only the unload and load itself is scheduled back by the platform.
+         */
+        CompletableFuture.runAsync(() -> {
+            final PreparedPluginReboot reboot;
+            try {
+                reboot = platform.preparePluginReboot(sender, messages);
+            } catch (final IllegalStateException refused) {
+                React.INSTANCE.logger().warn("React reboot refused: {}", refused.getMessage());
+                final String reason = String.valueOf(refused.getMessage());
+                cancelled.run(sender, text -> text.replace("<reason>", reason));
+                return;
+            }
+            starting.run(
+                    sender,
+                    text -> text
+                            .replace("<jar>", reboot.artifactName())
+                            .replace("<version>", reboot.newVersion())
+            );
+            reboot.schedule();
+        });
 
     }
 

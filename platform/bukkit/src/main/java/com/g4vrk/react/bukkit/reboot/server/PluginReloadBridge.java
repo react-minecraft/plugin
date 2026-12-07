@@ -154,17 +154,26 @@ public final class PluginReloadBridge {
             throw new IllegalStateException("Unsupported server command map");
         }
         final CommandMap commandMap = (CommandMap) commandMapHandle;
-        final Iterator<?> commands = commandEntries.entrySet().iterator();
-        while (commands.hasNext()) {
-            final Object value = ((Map.Entry<?, ?>) commands.next()).getValue();
-            if (!(value instanceof final Command command)) {
+        /*
+         * Some servers return an entry iterator without remove support: collect first, then remove by key.
+         */
+        final List<Object> ownedKeys = new ArrayList<>();
+        final List<Command> ownedCommands = new ArrayList<>();
+        for (final Map.Entry<?, ?> entry : commandEntries.entrySet()) {
+            if (!(entry.getValue() instanceof final Command command)) {
                 continue;
             }
             final boolean owned = command instanceof PluginIdentifiableCommand identifiable ? identifiable.getPlugin() == plugin : command.getClass().getClassLoader() == oldLoader;
             if (owned) {
-                commands.remove();
-                command.unregister(commandMap);
+                ownedKeys.add(entry.getKey());
+                ownedCommands.add(command);
             }
+        }
+        for (final Object key : ownedKeys) {
+            commandEntries.remove(key);
+        }
+        for (final Command command : ownedCommands) {
+            command.unregister(commandMap);
         }
 
     }

@@ -45,7 +45,7 @@
 
 ## Требования & Установка
 
-- Платформы (React 2.0.0, API 2): `Paper / Spigot` (с `1.16.5`), `Folia` (`1.19.4+`), `Fabric` (`26.2`), `Minestom` (`26.2`), `Sponge` (`API 17`).
+- Платформы (React 2.0.1, API 2): `Paper / Spigot` (с `1.16.5`), `Folia` (`1.19.4+`), `Fabric` (`26.2`), `Minestom` (`26.2`), `Sponge` (`API 17`).
 - Java: от 17 для `react-bukkit-*.jar` (Paper/Spigot), от 21 для `react-folia-*.jar`, `react-sponge-*.jar`, `react-fabric-*.jar`, `react-minestom-*.jar`. Само ядро может требовать более новую версию.
 - React включает [PacketEvents](https://github.com/retrooper/packetevents) (GPL-3.0). Если на сервере уже установлен совместимый PacketEvents, React использует его. PlaceholderAPI нужен только для его плейсхолдеров.
 - Сборки Bukkit и Folia отправляют стандартную статистику в [bStats](https://bstats.org/plugin/bukkit/React%20AntiCheat/35616). Чтобы отключить её, задайте `enabled: false` в `plugins/bStats/config.yml`.
@@ -54,7 +54,7 @@
 2. Положите JAR в папку плагинов/модов (`plugins/` для Bukkit/Paper/Folia, `mods/` для Fabric, `plugins/` для Sponge; для Minestom используйте `MinestomRuntime.start`). При переходе со старой сборки `react-paper-*.jar` замените старый JAR вручную и сохраните папку `plugins/React/`.
 3. Запустите сервер. Плагин сам скачает React RCP в `plugins/React/.rcp/providers/`, когда есть подписанный стабильный релиз под API 2. Для проверки nightly [поставьте RCP вручную](https://github.com/react-minecraft/rcp#что-это).
 
-Для nightly React 2.0.0 используйте RCP и аддоны, собранные под API 2. Выпущенные ранее версии аддонов под API 1 нужно заменить совместимыми сборками (`hologram-addon` 1.2.1+, `menu-addon` 1.1.1+, `punish-addon` 1.0.3+).
+Для nightly React 2.0.1 используйте RCP и аддоны, собранные под API 2. Выпущенные ранее версии аддонов под API 1 нужно заменить совместимыми сборками (`hologram-addon` 1.2.2+, `menu-addon` 1.1.2+, `punish-addon` 1.0.4+).
 4. Привяжите сервер к аккаунту на https://www.react-ac.space/: `/react link` или `/react link <код>`
 
 > [!IMPORTANT]
@@ -155,7 +155,7 @@ set "react.api.token=<локальный токен>"
 > Если вы хотите добавить в плагин какую либо функцию / механику, то вы можете создать аддон, помощь в их создании
 > оказывает https://t.me/g4vrk/
 >
-> Для React 2.0.0 укажите `api-version: 2` в метаданных расширения.
+> Для React 2.0.1 укажите `api-version: 2` в метаданных расширения.
 
 Примеры с пояснениями:
 

@@ -46,7 +46,7 @@
 
 ## Requirements & Installation
 
-* Platforms (React 2.0.0, API 2): `Paper / Spigot` (`1.16.5+`), `Folia` (`1.19.4+`), `Fabric` (`26.2`), `Minestom` (`26.2`), `Sponge` (`API 17`).
+* Platforms (React 2.0.1, API 2): `Paper / Spigot` (`1.16.5+`), `Folia` (`1.19.4+`), `Fabric` (`26.2`), `Minestom` (`26.2`), `Sponge` (`API 17`).
 * Java: at least 17 for `react-bukkit-*.jar` (Paper/Spigot), and 21+ for `react-folia-*.jar`, `react-sponge-*.jar`, `react-fabric-*.jar`, `react-minestom-*.jar`. Your server may require a newer version.
 * React bundles [PacketEvents](https://github.com/retrooper/packetevents) (GPL-3.0) and uses a compatible installed plugin when available. PlaceholderAPI is optional.
 * Bukkit and Folia builds report standard metrics to [bStats](https://bstats.org/plugin/bukkit/React%20AntiCheat/35616). Set `enabled: false` in `plugins/bStats/config.yml` to opt out.
@@ -55,7 +55,7 @@
 2. Place the JAR in your server plugins/mods directory (`plugins/` for Bukkit/Paper/Folia/Sponge, `mods/` for Fabric, or launch via `MinestomRuntime.start` on Minestom). To migrate an existing `react-paper-*.jar` installation, replace the old JAR manually and keep `plugins/React/`.
 3. Start the server. React downloads its RCP into `plugins/React/.rcp/providers/` when a signed stable build for API 2 is available. To try a prerelease, [install the nightly RCP manually](https://github.com/react-minecraft/rcp#что-это).
 
-For React 2.0.0 nightly, use RCP and addon builds compiled against API 2. Replace earlier API 1 releases with compatible builds (`hologram-addon` 1.2.1+, `menu-addon` 1.1.1+, `punish-addon` 1.0.3+).
+For React 2.0.1 nightly, use RCP and addon builds compiled against API 2. Replace earlier API 1 releases with compatible builds (`hologram-addon` 1.2.2+, `menu-addon` 1.1.2+, `punish-addon` 1.0.4+).
 4. Link the server at https://www.react-ac.space/ with `/react link` or `/react link <code>`.
 
 > [!IMPORTANT]
@@ -154,7 +154,7 @@ Use JDK 21.
 > If you want to add your own functionality or mechanics to the plugin, you can create an addon. Help with addon
 > development is available at https://t.me/g4vrk/
 >
-> Set `api-version: 2` in the extension metadata for React 2.0.0.
+> Set `api-version: 2` in the extension metadata for React 2.0.1.
 
 Examples with explanations:
 

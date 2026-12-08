@@ -111,6 +111,9 @@ bypass:
   list-entry:
     - "[msg] <reset> <dark_gray>•</dark_gray> <white><player> <dark_gray>→</dark_gray> <white><check> <dark_gray>·</dark_gray> <gray><duration>"
 
+  list-footer:
+    - "[msg] <reset>"
+
   list-empty:
     - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Ни у кого из игроков онлайн нет обхода."
 

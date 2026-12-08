@@ -65,6 +65,7 @@ public final class BypassArgument extends LocalArgument implements ReloadObserve
     private volatile ExecutableActionList<? super Audience> invalidDuration;
     private volatile ExecutableActionList<? super Audience> listHeader;
     private volatile ExecutableActionList<? super Audience> listEntry;
+    private volatile ExecutableActionList<? super Audience> listFooter;
     private volatile ExecutableActionList<? super Audience> listEmpty;
     private volatile ExecutableActionList<? super Audience> usage;
     private volatile String allChecks;
@@ -100,6 +101,7 @@ public final class BypassArgument extends LocalArgument implements ReloadObserve
         this.invalidDuration = actionParser.parseAll(bypass.invalidDuration());
         this.listHeader = actionParser.parseAll(bypass.listHeader());
         this.listEntry = actionParser.parseAll(bypass.listEntry());
+        this.listFooter = actionParser.parseAll(bypass.listFooter());
         this.listEmpty = actionParser.parseAll(bypass.listEmpty());
         this.usage = actionParser.parseAll(bypass.usage());
         this.allChecks = bypass.allChecks();
@@ -296,6 +298,7 @@ public final class BypassArgument extends LocalArgument implements ReloadObserve
                 );
             }
         }
+        listFooter.run(sender);
 
     }
 

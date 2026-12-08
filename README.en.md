@@ -104,6 +104,8 @@ The RCP keeps its own settings in `plugins/React/.rcp/react-inference-rcp/`.
 | `/react rcps`        | Every RCP: version, `api-version`, channel, time of the last check |
 | `/react reboot <all\|rcp\|addons\|name>` | Reload selected extensions |
 | `/react reboot` | Reload React where supported. Folia requires a server restart |
+| `/react test alert [player] [check] [vl]` | Send a test alert with no VL, punishment or history entry (`react.command.test`) |
+| `/react test inference [player] [probability]` | Preview how the model would rate a probability, shown only to you (`react.command.test`) |
 | `/react link`        | Get a link and confirm the server on the site                      |
 | `/react link <code>` | Link the server to your React account                              |
 | `/react link check`  | Check the link and the models you have                             |

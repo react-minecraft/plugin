@@ -28,6 +28,7 @@ class ActionsResourceHygieneTest {
     private static final List<String> COMPOSED_KEYS = List.of(
             "list-header",
             "list-entry",
+            "list-footer",
             "header",
             "entry",
             "entry-with-status",

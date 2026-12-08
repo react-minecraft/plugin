@@ -76,6 +76,7 @@ public record ActionsConfig(
             List<String> invalidDuration,
             List<String> listHeader,
             List<String> listEntry,
+            List<String> listFooter,
             List<String> listEmpty,
             String allChecks,
             String forever,

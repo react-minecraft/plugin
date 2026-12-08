@@ -157,8 +157,9 @@ public final class SimpleEventDispatcher implements EventDispatcher {
 
     }
 
+    @Override
     public boolean hasListeners(
-            final @NotNull Class<?> type
+            final @NotNull Class<? extends Event> type
     ) {
 
         Handler[] matching = baked.get(type);

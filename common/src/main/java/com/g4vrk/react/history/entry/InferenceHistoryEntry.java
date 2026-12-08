@@ -1,5 +1,6 @@
 package com.g4vrk.react.history.entry;
 
+import com.g4vrk.react.api.player.HistoryEntry;
 import com.g4vrk.react.check.Check;
 import lombok.Getter;
 import lombok.experimental.Accessors;
@@ -32,6 +33,8 @@ public final class InferenceHistoryEntry {
     private final @Nullable Double violationsBefore;
 
     private final @Nullable Double violationsAfter;
+
+    private volatile @Nullable HistoryEntry apiEntry;
 
     public InferenceHistoryEntry(
             final @NotNull Check check,
@@ -89,6 +92,33 @@ public final class InferenceHistoryEntry {
         this.enforcement = enforcement;
         this.violationsBefore = violationsBefore;
         this.violationsAfter = violationsAfter;
+
+    }
+
+    /**
+     * Returns the immutable public API view of this entry, built at most once.
+     *
+     * @return the API history entry
+     */
+    public @NotNull HistoryEntry toApiEntry() {
+
+        final HistoryEntry existing = this.apiEntry;
+        if (existing != null) {
+            return existing;
+        }
+        final HistoryEntry created = new HistoryEntry(
+                this.timestamp,
+                this.check.id(),
+                this.probability,
+                this.modelId,
+                this.runId,
+                this.threshold,
+                this.enforcement,
+                this.violationsBefore,
+                this.violationsAfter
+        );
+        this.apiEntry = created;
+        return created;
 
     }
 

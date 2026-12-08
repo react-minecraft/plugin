@@ -76,4 +76,20 @@ public interface EventDispatcher {
      */
     <E extends Event> @NotNull E post(final @NotNull E event);
 
+    /**
+     * Tells whether at least one handler is registered for the given event type or any supertype.
+     *
+     * @param type the event type
+     * @return {@code true} when posting this type will invoke a handler
+     * @since 2.0.2
+     */
+    @ApiStatus.AvailableSince("2.0.2")
+    default boolean hasListeners(
+            final @NotNull Class<? extends Event> type
+    ) {
+
+        return true;
+
+    }
+
 }

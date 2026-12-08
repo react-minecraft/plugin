@@ -72,6 +72,15 @@ public final class ScopedListenerRegistry implements ListenerRegistry, AutoClose
     }
 
     @Override
+    public boolean hasListeners(
+            final @NotNull Class<? extends Event> type
+    ) {
+
+        return events.hasListeners(type);
+
+    }
+
+    @Override
     public synchronized void close() {
 
         events.close();

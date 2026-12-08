@@ -151,6 +151,7 @@ public final class ListenerService implements CoreListenerCallback, ReloadObserv
             }
             final TrackedPlayerImpl previous = playerRegistry.get(uniqueId);
             if (previous != null) {
+                previous.markOffline();
                 storageManager.detachPlayer(previous);
             }
             final Task previousTask = entityTasks.remove(uniqueId);
@@ -168,7 +169,7 @@ public final class ListenerService implements CoreListenerCallback, ReloadObserv
                 }
                 entity.refreshBypassPermissions();
                 hydration.retryIfAvailable();
-            }, TickSchedule.repeating(1, 20));
+            }, TickSchedule.repeating(1, 60));
             entityTasks.put(uniqueId, scheduled);
             if (closed && entityTasks.remove(uniqueId, scheduled)) {
                 scheduled.cancel();
@@ -199,6 +200,7 @@ public final class ListenerService implements CoreListenerCallback, ReloadObserv
         try {
             final TrackedPlayerImpl player = playerRegistry.get(uniqueId);
             if (player != null) {
+                player.markOffline();
                 storageManager.detachPlayer(player);
             }
         } catch (final Exception ex) {

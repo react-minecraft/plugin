@@ -78,6 +78,13 @@ public final class ScopedEventDispatcher implements EventDispatcher, AutoCloseab
     }
 
     @Override
+    public boolean hasListeners(final @NotNull Class<? extends Event> type) {
+
+        return delegate.hasListeners(type);
+
+    }
+
+    @Override
     public synchronized void close() {
 
         closed = true;

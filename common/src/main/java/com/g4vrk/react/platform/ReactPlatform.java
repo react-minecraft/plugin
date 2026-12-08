@@ -102,6 +102,21 @@ public interface ReactPlatform extends PlatformServer {
     );
 
     /**
+     * Tells whether chat, action bar and title messages may be sent from any thread.
+     *
+     * <p>When {@code true}, those actions skip the hop to the player's scheduler, which keeps them off
+     * the server thread. Sound and command actions always use the scheduler.</p>
+     *
+     * @return {@code true} when messages are safe to send from any thread
+     * @since 2.0.2
+     */
+    default boolean asyncMessaging() {
+
+        return false;
+
+    }
+
+    /**
      * Checks whether a player is connecting through Bedrock (for example Floodgate/Geyser).
      *
      * @param uniqueId the player UUID

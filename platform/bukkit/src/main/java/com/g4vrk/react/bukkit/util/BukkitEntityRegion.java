@@ -3,6 +3,7 @@ package com.g4vrk.react.bukkit.util;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -10,6 +11,7 @@ import org.jetbrains.annotations.Nullable;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -22,6 +24,12 @@ public final class BukkitEntityRegion {
     private static final @Nullable MethodHandle CHUNK_OWNER = ownershipMethod(Location.class, int.class);
 
     private BukkitEntityRegion() {
+
+    }
+
+    public static boolean isRegionized() {
+
+        return ENTITY_OWNER != null;
 
     }
 
@@ -50,6 +58,21 @@ public final class BukkitEntityRegion {
     public static @Nullable List<Entity> nearbyIfOwned(final @NotNull Player player) {
 
         return ownsNearbyChunks(player) ? player.getNearbyEntities(RANGE, RANGE, RANGE) : null;
+
+    }
+
+    public static @Nullable Collection<Entity> nearbyTargetsIfOwned(
+            final @NotNull Player player,
+            final int targetEntityId
+    ) {
+
+        if (!ownsNearbyChunks(player)) {
+            return null;
+        }
+        return player.getWorld().getNearbyEntities(
+                player.getBoundingBox().expand(RANGE, RANGE, RANGE),
+                entity -> entity != player && (entity instanceof LivingEntity || entity.getEntityId() == targetEntityId)
+        );
 
     }
 

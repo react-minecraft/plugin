@@ -36,6 +36,7 @@ import com.g4vrk.react.service.ListenerService;
 import com.g4vrk.react.storage.StorageManager;
 import com.g4vrk.react.storage.config.factory.DatabaseSettingsFactory;
 import com.g4vrk.react.text.MiniTextFormatter;
+import com.g4vrk.react.text.PreparedText;
 import com.g4vrk.react.update.notify.UpdateNotifier;
 import com.g4vrk.react.update.UpdateService;
 import com.g4vrk.text.LegacySerializerRegistry;
@@ -136,12 +137,13 @@ public final class React {
 
         this.scheduler = platform.createScheduler();
         final ActionRegistry<Audience> actionRegistry = new SimpleActionRegistry<>(true);
+        final PreparedText preparedText = new PreparedText(text -> serializers.universalSerializer().serialize(text));
         DefaultActionRegistry.register(
                 actionRegistry,
                 platform,
                 scheduler,
                 logger,
-                text -> serializers.universalSerializer().serialize(text),
+                preparedText::render,
                 ";"
         );
         this.actionParser = new SimpleActionParser<>(actionRegistry);
@@ -316,6 +318,15 @@ public final class React {
         }
         if (listeners != null) {
             listeners.close();
+        }
+        if (alertActions != null) {
+            alertActions.close();
+        }
+        if (monitorActions != null) {
+            monitorActions.close();
+        }
+        if (debugActions != null) {
+            debugActions.close();
         }
 
         for (final ReportChannel channel : List.of(BuiltinChannelRegistry.ALERTS, BuiltinChannelRegistry.MONITOR, BuiltinChannelRegistry.DEBUG)) {

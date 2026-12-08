@@ -56,7 +56,7 @@ public final class DefaultActionRegistry {
             final Component message = arguments == null || arguments.isBlank()
                     ? Component.empty()
                     : textMapper.apply(arguments);
-            executeAudience(audience, scheduler, () -> audience.sendMessage(message));
+            executeMessage(audience, platform, scheduler, () -> audience.sendMessage(message));
         }, "message", "msg");
 
         registry.register((audience, arguments) -> {
@@ -64,7 +64,7 @@ public final class DefaultActionRegistry {
                 return;
             }
             final Component message = textMapper.apply(arguments);
-            executeAudience(audience, scheduler, () -> audience.sendActionBar(message));
+            executeMessage(audience, platform, scheduler, () -> audience.sendActionBar(message));
         }, "actionbar", "bar");
 
         registry.register((audience, arguments) -> {
@@ -74,7 +74,7 @@ public final class DefaultActionRegistry {
             final String[] parts = arguments.split(splitter);
             final Component title = textMapper.apply(parts[0]);
             final Component subtitle = parts.length > 1 ? textMapper.apply(parts[1]) : Component.empty();
-            executeAudience(audience, scheduler, () -> audience.showTitle(Title.title(title, subtitle)));
+            executeMessage(audience, platform, scheduler, () -> audience.showTitle(Title.title(title, subtitle)));
         }, "title", "show-title");
 
         final Action<Audience> sound = new PlaySoundAction(
@@ -121,6 +121,26 @@ public final class DefaultActionRegistry {
 
     }
 
+    /**
+     * Sends a message right away when the platform allows it from any thread, otherwise on the player's scheduler.
+     */
+    private static void executeMessage(
+            final @NotNull Audience audience,
+            final @NotNull ReactPlatform platform,
+            final @NotNull TaskScheduler<PlatformPlayer> scheduler,
+            final @NotNull Runnable action
+    ) {
+
+        if (platform.asyncMessaging() && audience instanceof final PlatformPlayer player) {
+            if (player.online()) {
+                action.run();
+            }
+            return;
+        }
+        executeAudience(audience, scheduler, action);
+
+    }
+
     private static void executeAudience(
             final @NotNull Audience audience,
             final @NotNull TaskScheduler<PlatformPlayer> scheduler,
@@ -143,6 +163,14 @@ public final class DefaultActionRegistry {
             final @NotNull Consumer<PlatformPlayer> action
     ) {
 
+        if (platform.asyncMessaging()) {
+            for (final PlatformPlayer player : platform.onlinePlayers()) {
+                if (player.online()) {
+                    action.accept(player);
+                }
+            }
+            return;
+        }
         scheduler.schedule(() -> {
             for (final PlatformPlayer player : platform.onlinePlayers()) {
                 if (player.online()) {

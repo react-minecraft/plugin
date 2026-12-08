@@ -74,7 +74,7 @@ public final class AimAI extends Check implements ReloadObserver<AimAIConfig> {
             final @NotNull InferenceResult result
     ) {
 
-        if (!player.platform().online() || !active() || !player.isInferenceCurrent(generation)) {
+        if (!player.online() || !active() || !player.isInferenceCurrent(generation)) {
             return;
         }
 

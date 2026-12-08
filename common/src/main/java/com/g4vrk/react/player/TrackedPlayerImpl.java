@@ -62,6 +62,7 @@ public final class TrackedPlayerImpl implements TrackedPlayer {
     private volatile boolean dataReady;
     private volatile boolean permissionsRefreshed;
     private volatile boolean rotationPermissionBypass = true;
+    private volatile boolean online = true;
 
     public TrackedPlayerImpl(
             final @NotNull UUID uniqueId,
@@ -268,6 +269,18 @@ public final class TrackedPlayerImpl implements TrackedPlayer {
 
     }
 
+    public boolean online() {
+
+        return online;
+
+    }
+
+    public void markOffline() {
+
+        online = false;
+
+    }
+
     @Override
     public boolean bypassed(
             final @NotNull String check
@@ -335,10 +348,7 @@ public final class TrackedPlayerImpl implements TrackedPlayer {
         final InferenceHistoryEntry[] entries = inferenceHistory.entries();
         final HistoryEntry[] out = new HistoryEntry[entries.length];
         for (int i = 0; i < entries.length; i++) {
-            final InferenceHistoryEntry entry = entries[i];
-            out[i] = new HistoryEntry(entry.timestamp(), entry.check().id(), entry.probability(),
-                    entry.modelId(), entry.runId(), entry.threshold(), entry.enforcement(),
-                    entry.violationsBefore(), entry.violationsAfter());
+            out[i] = entries[i].toApiEntry();
         }
         final List<HistoryEntry> list = List.of(out);
         this.historySnapshot = new HistorySnapshot(revision, list);

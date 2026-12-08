@@ -6,8 +6,10 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -152,7 +154,13 @@ public final class ReportChannel extends AudienceChannel<CheckReport> {
     @Override
     public void publish(final @NotNull CheckReport report) {
 
+        if (subscriptions.isEmpty()) {
+            return;
+        }
+
         final Delivery delivery = this.delivery;
+        Audience first = null;
+        List<Audience> batch = null;
 
         for (final Map.Entry<Audience, Subscription> entry : subscriptions.entrySet()) {
             final Set<UUID> players = entry.getValue().players();
@@ -160,8 +168,23 @@ public final class ReportChannel extends AudienceChannel<CheckReport> {
 
             if ((players == null || players.contains(report.player()))
                     && (check == null || check.equalsIgnoreCase(report.checkId()))) {
-                delivery.deliver(entry.getKey(), report);
+                final Audience recipient = entry.getKey();
+                if (first == null) {
+                    first = recipient;
+                } else {
+                    if (batch == null) {
+                        batch = new ArrayList<>(4);
+                        batch.add(first);
+                    }
+                    batch.add(recipient);
+                }
             }
+        }
+
+        if (batch != null) {
+            delivery.deliver(batch, report);
+        } else if (first != null) {
+            delivery.deliver(first, report);
         }
 
     }
@@ -183,6 +206,26 @@ public final class ReportChannel extends AudienceChannel<CheckReport> {
     public interface Delivery {
 
         void deliver(final @NotNull Audience recipient, final @NotNull CheckReport report);
+
+        /**
+         * Delivers one report to several matching recipients at once, allowing implementations to
+         * render the report a single time.
+         *
+         * @param recipients matching recipients
+         * @param report     the report
+         * @since 2.0.2
+         */
+        @ApiStatus.AvailableSince("2.0.2")
+        default void deliver(
+                final @NotNull Collection<Audience> recipients,
+                final @NotNull CheckReport report
+        ) {
+
+            for (final Audience recipient : recipients) {
+                deliver(recipient, report);
+            }
+
+        }
 
     }
 

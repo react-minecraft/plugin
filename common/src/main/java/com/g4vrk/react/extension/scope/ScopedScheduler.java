@@ -1,14 +1,15 @@
 package com.g4vrk.react.extension.scope;
 
-import com.g4vrk.schedula.task.scheduler.TaskScheduler;
 import com.g4vrk.react.api.platform.player.PlatformPlayer;
 import com.g4vrk.schedula.task.Task;
 import com.g4vrk.schedula.task.TickSchedule;
+import com.g4vrk.schedula.task.scheduler.TaskScheduler;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 /**
@@ -17,8 +18,8 @@ import java.util.function.Consumer;
 public final class ScopedScheduler implements TaskScheduler<PlatformPlayer>, AutoCloseable {
 
     private final TaskScheduler<PlatformPlayer> delegate;
-    private final Set<ScopedTask> tasks = new HashSet<>();
-    private boolean closed;
+    private final Set<ScopedTask> tasks = ConcurrentHashMap.newKeySet();
+    private final AtomicBoolean closed = new AtomicBoolean();
 
     public ScopedScheduler(
             final @NotNull TaskScheduler<PlatformPlayer> delegate
@@ -34,7 +35,8 @@ public final class ScopedScheduler implements TaskScheduler<PlatformPlayer>, Aut
             final @NotNull TickSchedule schedule
     ) {
 
-        return submit(task -> runnable.run(), schedule, delegate::schedule);
+        final ScopedTask task = register(new ScopedTask(runnable, null, schedule.isRepeating()));
+        return attachOrCancel(task, delegate.schedule(task, schedule));
 
     }
 
@@ -44,7 +46,8 @@ public final class ScopedScheduler implements TaskScheduler<PlatformPlayer>, Aut
             final @NotNull TickSchedule schedule
     ) {
 
-        return submit(consumer, schedule, delegate::schedule);
+        final ScopedTask task = register(new ScopedTask(null, consumer, schedule.isRepeating()));
+        return attachOrCancel(task, delegate.schedule(task, schedule));
 
     }
 
@@ -54,7 +57,8 @@ public final class ScopedScheduler implements TaskScheduler<PlatformPlayer>, Aut
             final @NotNull TickSchedule schedule
     ) {
 
-        return submit(task -> runnable.run(), schedule, delegate::scheduleAsync);
+        final ScopedTask task = register(new ScopedTask(runnable, null, schedule.isRepeating()));
+        return attachOrCancel(task, delegate.scheduleAsync(task, schedule));
 
     }
 
@@ -64,7 +68,8 @@ public final class ScopedScheduler implements TaskScheduler<PlatformPlayer>, Aut
             final @NotNull TickSchedule schedule
     ) {
 
-        return submit(consumer, schedule, delegate::scheduleAsync);
+        final ScopedTask task = register(new ScopedTask(null, consumer, schedule.isRepeating()));
+        return attachOrCancel(task, delegate.scheduleAsync(task, schedule));
 
     }
 
@@ -75,7 +80,8 @@ public final class ScopedScheduler implements TaskScheduler<PlatformPlayer>, Aut
             final @NotNull TickSchedule schedule
     ) {
 
-        return scheduleEntity(entityHandle, task -> runnable.run(), schedule);
+        final ScopedTask task = register(new ScopedTask(runnable, null, schedule.isRepeating()));
+        return attachOrCancel(task, delegate.scheduleEntity(entityHandle, task, schedule));
 
     }
 
@@ -86,25 +92,34 @@ public final class ScopedScheduler implements TaskScheduler<PlatformPlayer>, Aut
             final @NotNull TickSchedule schedule
     ) {
 
-        return submit(consumer, schedule, (task, taskSchedule) -> delegate.scheduleEntity(entityHandle, task, taskSchedule));
+        final ScopedTask task = register(new ScopedTask(null, consumer, schedule.isRepeating()));
+        return attachOrCancel(task, delegate.scheduleEntity(entityHandle, task, schedule));
 
     }
 
-    private @NotNull Task submit(
-            final @NotNull Consumer<Task> action,
-            final @NotNull TickSchedule schedule,
-            final @NotNull TaskSubmitter submitter
+    private @NotNull ScopedTask register(
+            final @NotNull ScopedTask task
     ) {
 
-        final ScopedTask task = new ScopedTask(action, schedule.isRepeating());
-        synchronized (tasks) {
-            if (closed) {
-                throw new IllegalStateException("The extension scheduler is closed");
-            }
-            tasks.add(task);
+        if (closed.get()) {
+            throw new IllegalStateException("The extension scheduler is closed");
         }
+        tasks.add(task);
+        if (closed.get()) {
+            tasks.remove(task);
+            throw new IllegalStateException("The extension scheduler is closed");
+        }
+        return task;
+
+    }
+
+    private @NotNull Task attachOrCancel(
+            final @NotNull ScopedTask task,
+            final @NotNull Task underlying
+    ) {
+
         try {
-            task.attach(submitter.schedule(task, schedule));
+            task.attach(underlying);
             return task;
         } catch (final RuntimeException | Error failure) {
             task.cancel();
@@ -116,39 +131,31 @@ public final class ScopedScheduler implements TaskScheduler<PlatformPlayer>, Aut
     @Override
     public void close() {
 
-        final List<ScopedTask> running;
-        synchronized (tasks) {
-            closed = true;
-            running = List.copyOf(tasks);
-            tasks.clear();
+        closed.set(true);
+        final List<ScopedTask> running = List.copyOf(tasks);
+        tasks.clear();
+        for (final ScopedTask task : running) {
+            task.cancel();
         }
-        running.forEach(ScopedTask::cancel);
-
-    }
-
-    @FunctionalInterface
-    private interface TaskSubmitter {
-
-        @NotNull Task schedule(
-                @NotNull Consumer<Task> action,
-                @NotNull TickSchedule schedule
-        );
 
     }
 
     private final class ScopedTask implements Task, Consumer<Task> {
 
-        private final Consumer<Task> action;
+        private final Runnable runnable;
+        private final Consumer<Task> consumer;
         private final boolean repeating;
         private volatile Task task;
         private volatile boolean cancelled;
 
         private ScopedTask(
-                final @NotNull Consumer<Task> action,
+                final Runnable runnable,
+                final Consumer<Task> consumer,
                 final boolean repeating
         ) {
 
-            this.action = action;
+            this.runnable = runnable;
+            this.consumer = consumer;
             this.repeating = repeating;
 
         }
@@ -158,8 +165,10 @@ public final class ScopedScheduler implements TaskScheduler<PlatformPlayer>, Aut
         ) {
 
             this.task = task;
-            if (cancelled) {
+            if (cancelled || closed.get()) {
+                this.cancelled = true;
                 task.cancel();
+                release();
             } else if (task.isCancelled()) {
                 release();
             }
@@ -176,7 +185,11 @@ public final class ScopedScheduler implements TaskScheduler<PlatformPlayer>, Aut
                 return;
             }
             try {
-                action.accept(this);
+                if (runnable != null) {
+                    runnable.run();
+                } else {
+                    consumer.accept(this);
+                }
             } catch (final RuntimeException | Error failure) {
                 cancel();
                 throw failure;
@@ -221,9 +234,7 @@ public final class ScopedScheduler implements TaskScheduler<PlatformPlayer>, Aut
 
         private void release() {
 
-            synchronized (tasks) {
-                tasks.remove(this);
-            }
+            tasks.remove(this);
 
         }
 

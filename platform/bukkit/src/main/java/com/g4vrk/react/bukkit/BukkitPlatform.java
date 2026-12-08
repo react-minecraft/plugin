@@ -48,6 +48,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /**
@@ -55,10 +56,16 @@ import java.util.function.Supplier;
  */
 public final class BukkitPlatform implements ReactPlatform {
 
+    private static final int MAX_AIM_CACHE = 2048;
+    private static final String[] MATERIAL_KEYS = buildMaterialKeys();
+    private static final ThreadLocal<Location> PLAYER_LOCATION = ThreadLocal.withInitial(() -> new Location(null, 0.0D, 0.0D, 0.0D));
+    private static final ThreadLocal<Location> ENTITY_LOCATION = ThreadLocal.withInitial(() -> new Location(null, 0.0D, 0.0D, 0.0D));
+
     private final Plugin plugin;
     private final TaskScheduler<Entity> scheduler;
     private final String platformName;
     private final String artifactPrefix;
+    private final ConcurrentHashMap<UUID, CachedAimSnapshot> aimSnapshotCache = new ConcurrentHashMap<>();
 
     private @Nullable ReactPlaceholderExpansion placeholderExpansion;
 
@@ -128,59 +135,128 @@ public final class BukkitPlatform implements ReactPlatform {
         if (player == null || !player.isOnline()) {
             return null;
         }
-        final List<Entity> nearbyEntities = BukkitEntityRegion.nearbyIfOwned(player);
-        if (nearbyEntities == null) {
-            return null;
+        final Location position = PLAYER_LOCATION.get();
+        final Location entityPosition = ENTITY_LOCATION.get();
+        try {
+            player.getLocation(position);
+            final double x = position.getX();
+            final double y = position.getY();
+            final double z = position.getZ();
+            final ItemStack item = player.getInventory().getItemInMainHand();
+            final Material material = item.getType();
+            final int ticksLived = player.getTicksLived();
+            final UUID playerId = player.getUniqueId();
+            final CachedAimSnapshot cached = aimSnapshotCache.get(playerId);
+            if (cached != null && cached.matches(ticksLived, targetEntityId, x, y, z, material)) {
+                return cached.snapshot();
+            }
+            final Collection<Entity> nearbyEntities = BukkitEntityRegion.nearbyTargetsIfOwned(player, targetEntityId);
+            if (nearbyEntities == null) {
+                return null;
+            }
+            final boolean regionized = BukkitEntityRegion.isRegionized();
+            Entity target = null;
+            int targetsInRange = 0;
+            for (final Entity entity : nearbyEntities) {
+                if (target == null && entity.getEntityId() == targetEntityId) {
+                    target = entity;
+                }
+                if (!(entity instanceof LivingEntity) || entity.isDead() || (regionized && !BukkitEntityRegion.owns(entity))) {
+                    continue;
+                }
+                if (entity instanceof final Player other && other.getGameMode() == GameMode.SPECTATOR) {
+                    continue;
+                }
+                entity.getLocation(entityPosition);
+                final double dx = entityPosition.getX() - x;
+                final double dy = entityPosition.getY() - y;
+                final double dz = entityPosition.getZ() - z;
+                if (dx * dx + dy * dy + dz * dz <= 36.0) {
+                    targetsInRange++;
+                }
+            }
+            final boolean targetValid = target != null && target.isValid() && !target.isDead()
+                    && target.getWorld().equals(player.getWorld()) && (!regionized || BukkitEntityRegion.owns(target));
+            final BoundingBox box = targetValid ? target.getBoundingBox() : null;
+            final float ping = ping(player);
+            final AimSnapshot snapshot = new AimSnapshot(
+                    x,
+                    y,
+                    z,
+                    player.getEyeHeight(),
+                    targetValid,
+                    box == null ? 0.0 : box.getMinX(),
+                    box == null ? 0.0 : box.getMinY(),
+                    box == null ? 0.0 : box.getMinZ(),
+                    box == null ? 0.0 : box.getMaxX(),
+                    box == null ? 0.0 : box.getMaxY(),
+                    box == null ? 0.0 : box.getMaxZ(),
+                    targetsInRange,
+                    materialKey(material),
+                    material.isEdible(),
+                    material.isBlock(),
+                    ping,
+                    -1
+            );
+            if (aimSnapshotCache.size() >= MAX_AIM_CACHE) {
+                aimSnapshotCache.clear();
+            }
+            aimSnapshotCache.put(playerId, new CachedAimSnapshot(ticksLived, targetEntityId, x, y, z, material, snapshot));
+            return snapshot;
+        } finally {
+            position.setWorld(null);
+            entityPosition.setWorld(null);
         }
-        final Location position = player.getLocation();
-        final double x = position.getX();
-        final double y = position.getY();
-        final double z = position.getZ();
-        Entity target = null;
-        int targetsInRange = 0;
-        for (final Entity entity : nearbyEntities) {
-            if (target == null && entity.getEntityId() == targetEntityId) {
-                target = entity;
-            }
-            if (!(entity instanceof LivingEntity) || !BukkitEntityRegion.owns(entity) || entity.isDead()) {
-                continue;
-            }
-            if (entity instanceof final Player other && other.getGameMode() == GameMode.SPECTATOR) {
-                continue;
-            }
-            final Location targetPosition = entity.getLocation();
-            final double dx = targetPosition.getX() - x;
-            final double dy = targetPosition.getY() - y;
-            final double dz = targetPosition.getZ() - z;
-            if (dx * dx + dy * dy + dz * dz <= 36.0) {
-                targetsInRange++;
-            }
+
+    }
+
+    private static String @NotNull [] buildMaterialKeys() {
+
+        final Material[] materials = Material.values();
+        final String[] keys = new String[materials.length];
+        for (int index = 0; index < materials.length; index++) {
+            keys[index] = "minecraft:" + materials[index].name().toLowerCase(Locale.ROOT);
         }
-        final boolean targetValid = target != null && target.isValid() && !target.isDead()
-                && target.getWorld().equals(player.getWorld()) && BukkitEntityRegion.owns(target);
-        final BoundingBox box = targetValid ? target.getBoundingBox() : null;
-        final ItemStack item = player.getInventory().getItemInMainHand();
-        final Material material = item.getType();
-        final float ping = ping(player);
-        return new AimSnapshot(
-                x,
-                y,
-                z,
-                player.getEyeHeight(),
-                targetValid,
-                box == null ? 0.0 : box.getMinX(),
-                box == null ? 0.0 : box.getMinY(),
-                box == null ? 0.0 : box.getMinZ(),
-                box == null ? 0.0 : box.getMaxX(),
-                box == null ? 0.0 : box.getMaxY(),
-                box == null ? 0.0 : box.getMaxZ(),
-                targetsInRange,
-                "minecraft:" + material.name().toLowerCase(Locale.ROOT),
-                material.isEdible(),
-                material.isBlock(),
-                ping,
-                -1
-        );
+        return keys;
+
+    }
+
+    private static @NotNull String materialKey(final @NotNull Material material) {
+
+        final int ordinal = material.ordinal();
+        return ordinal >= 0 && ordinal < MATERIAL_KEYS.length
+                ? MATERIAL_KEYS[ordinal]
+                : "minecraft:" + material.name().toLowerCase(Locale.ROOT);
+
+    }
+
+    private record CachedAimSnapshot(
+            int ticksLived,
+            int targetEntityId,
+            double x,
+            double y,
+            double z,
+            @NotNull Material material,
+            @NotNull AimSnapshot snapshot
+    ) {
+
+        private boolean matches(
+                final int ticksLived,
+                final int targetEntityId,
+                final double x,
+                final double y,
+                final double z,
+                final @NotNull Material material
+        ) {
+
+            return this.ticksLived == ticksLived
+                    && this.targetEntityId == targetEntityId
+                    && this.material == material
+                    && Double.compare(this.x, x) == 0
+                    && Double.compare(this.y, y) == 0
+                    && Double.compare(this.z, z) == 0;
+
+        }
 
     }
 
@@ -335,6 +411,13 @@ public final class BukkitPlatform implements ReactPlatform {
     ) {
 
         return BukkitBedrockDetector.isBedrockPlayer(uniqueId);
+
+    }
+
+    @Override
+    public boolean asyncMessaging() {
+
+        return true;
 
     }
 

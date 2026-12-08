@@ -8,11 +8,15 @@ import org.bukkit.Server;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.IllegalPluginAccessException;
 import org.bukkit.plugin.Plugin;
+import org.incendo.cloud.Command;
 import org.incendo.cloud.CommandManager;
+import org.incendo.cloud.internal.CommandRegistrationHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Method;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 
@@ -27,15 +31,19 @@ final class BukkitCommandTreeRefresh implements Consumer<String> {
     private final CommandManager<PlatformSender> manager;
     private final TaskScheduler<PlatformPlayer> scheduler;
     private final @Nullable Method syncCommands;
+    private final boolean nativeTree;
+    private final Set<String> labels = new HashSet<>();
     private boolean queued;
 
     BukkitCommandTreeRefresh(
             final @NotNull Plugin plugin,
             final @NotNull CommandManager<PlatformSender> manager,
-            final @NotNull TaskScheduler<PlatformPlayer> scheduler
+            final @NotNull TaskScheduler<PlatformPlayer> scheduler,
+            final boolean nativeTree
     ) {
 
         this.plugin = plugin;
+        this.nativeTree = nativeTree;
         this.manager = manager;
         this.scheduler = scheduler;
         this.syncCommands = legacySync(plugin.getServer());
@@ -48,8 +56,11 @@ final class BukkitCommandTreeRefresh implements Consumer<String> {
     ) {
 
         synchronized (manager) {
-            if (syncCommands == null || !plugin.isEnabled()) {
+            if (!plugin.isEnabled() || (syncCommands == null && !nativeTree)) {
                 return;
+            }
+            if (nativeTree) {
+                labels.add(label);
             }
             if (queued) {
                 return;
@@ -74,6 +85,10 @@ final class BukkitCommandTreeRefresh implements Consumer<String> {
             if (!plugin.isEnabled()) {
                 return;
             }
+            if (nativeTree) {
+                reregisterRoots();
+                return;
+            }
             final Method sync = syncCommands;
             if (sync == null) {
                 return;
@@ -90,6 +105,36 @@ final class BukkitCommandTreeRefresh implements Consumer<String> {
                 plugin.getLogger().log(Level.WARNING, "Could not refresh the legacy Brigadier tree", failure);
             }
         }
+
+    }
+
+    /**
+     * Cloud's Paper handler merges late subcommands into the wrapper Paper returns for an existing
+     * root, which never reaches the real dispatcher on Paper 1.21+ (ApiMirrorRootNode). Re-register
+     * the whole root from the current Cloud tree instead.
+     */
+    private void reregisterRoots() {
+
+        final CommandRegistrationHandler<PlatformSender> handler = manager.commandRegistrationHandler();
+        for (final String label : labels) {
+            Command<PlatformSender> owner = null;
+            for (final Command<PlatformSender> command : manager.commands()) {
+                if (command.rootComponent().name().equals(label)) {
+                    owner = command;
+                    break;
+                }
+            }
+            if (owner == null) {
+                continue;
+            }
+            try {
+                handler.unregisterRootCommand(owner.rootComponent());
+                handler.registerCommand(owner);
+            } catch (final RuntimeException failure) {
+                plugin.getLogger().log(Level.WARNING, "Could not refresh the Brigadier tree of /" + label, failure);
+            }
+        }
+        labels.clear();
 
     }
 

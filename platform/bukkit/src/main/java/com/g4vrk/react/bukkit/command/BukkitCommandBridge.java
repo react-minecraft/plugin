@@ -84,7 +84,7 @@ public final class BukkitCommandBridge implements PlatformCommandBridge {
          * Addons and RCPs register and delete their commands after the server has started.
          */
         this.manager.settings().set(ManagerSetting.ALLOW_UNSAFE_REGISTRATION, true);
-        this.treeRefresh = new BukkitCommandTreeRefresh(plugin, manager, scheduler);
+        this.treeRefresh = new BukkitCommandTreeRefresh(plugin, manager, scheduler, modern != null);
         if (legacy != null) {
             this.registerCompletions(legacy);
         }

@@ -15,19 +15,25 @@ import java.util.UUID;
  * The subscription is removed with the extension. Delivery is synchronous on the producer's
  * thread (normally the player's entity thread); handlers must not block or access other entities.
  * Feature names exclude the dataset label and retain the producer's column order. Consumers
- * should check {@link #model()} and the schema before accepting frames.</p>
+ * should check {@link #model()} and {@link #schema()} before accepting frames.</p>
  */
 @ApiStatus.AvailableSince("2.0")
 public final class ModelFrameEvent extends Event {
+
+    /**
+     * Schema value of a producer that does not report its column layout version.
+     */
+    public static final int UNKNOWN_SCHEMA = 0;
 
     private final String model;
     private final UUID playerId;
     private final List<String> columns;
     private final float[] features;
     private final boolean inCombat;
+    private final int schema;
 
     /**
-     * Creates a frame. An immutable {@code columns} list ({@link List#of}) is kept as is, not copied.
+     * Creates a frame of an unknown schema, {@link #UNKNOWN_SCHEMA}. An immutable {@code columns} list ({@link List#of}) is kept as is, not copied.
      *
      * @param model    stable model identifier, not its display name
      * @param playerId player whose input produced the frame
@@ -44,6 +50,31 @@ public final class ModelFrameEvent extends Event {
             final boolean inCombat
     ) {
 
+        this(model, playerId, columns, features, inCombat, UNKNOWN_SCHEMA);
+
+    }
+
+    /**
+     * Creates a frame. An immutable {@code columns} list ({@link List#of}) is kept as is, not copied.
+     *
+     * @param model    stable model identifier, not its display name
+     * @param playerId player whose input produced the frame
+     * @param columns  ordered dataset feature names, excluding the label
+     * @param features values in the same order as columns; the event takes the array over,
+     *                 so the producer must not change it afterwards
+     * @param inCombat whether the producer's combat window is active
+     * @param schema   version of the producer's column layout, positive, or {@link #UNKNOWN_SCHEMA}
+     * @throws IllegalArgumentException if {@code schema} is negative or the feature count differs from the columns
+     */
+    public ModelFrameEvent(
+            final @NotNull String model,
+            final @NotNull UUID playerId,
+            final @NotNull List<String> columns,
+            final float @NotNull [] features,
+            final boolean inCombat,
+            final int schema
+    ) {
+
         this.model = Objects.requireNonNull(model, "model");
         this.playerId = Objects.requireNonNull(playerId, "playerId");
         this.columns = List.copyOf(columns);
@@ -51,7 +82,11 @@ public final class ModelFrameEvent extends Event {
             throw new IllegalArgumentException("Feature count must match the model schema");
         }
         this.features = features;
+        if (schema < 0) {
+            throw new IllegalArgumentException("Schema must not be negative");
+        }
         this.inCombat = inCombat;
+        this.schema = schema;
 
     }
 
@@ -130,6 +165,18 @@ public final class ModelFrameEvent extends Event {
     public boolean inCombat() {
 
         return this.inCombat;
+
+    }
+
+    /**
+     * Gives the version of the producer's column layout. Frames of different schemas may order or
+     * name {@link #columns()} differently, so a consumer trained on one layout should drop others.
+     *
+     * @return the schema version, or {@link #UNKNOWN_SCHEMA} if the producer did not report it
+     */
+    public int schema() {
+
+        return this.schema;
 
     }
 

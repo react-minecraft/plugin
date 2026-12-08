@@ -50,7 +50,7 @@ public final class BukkitCommandBridge implements PlatformCommandBridge {
 
     private final Plugin plugin;
     private final TaskScheduler<PlatformPlayer> scheduler;
-    private final ReloadableCommandManager manager;
+    private final CommandManager<PlatformSender> manager;
     private final BukkitCommandTreeRefresh treeRefresh;
 
     public BukkitCommandBridge(
@@ -60,23 +60,34 @@ public final class BukkitCommandBridge implements PlatformCommandBridge {
 
         this.plugin = plugin;
         this.scheduler = scheduler;
-        this.manager = new ReloadableCommandManager(
-                plugin,
-                ExecutionCoordinator.<PlatformSender>builder()
-                        .parsingExecutor(this::withCommandLock)
-                        .suggestionsExecutor(this::withCommandLock)
-                        .build(),
-                SenderMapper.create(
-                        BukkitPlatformSender::wrap,
-                        sender -> (CommandSender) sender.handle()
-                )
-        );
+        final ExecutionCoordinator<PlatformSender> coordinator = ExecutionCoordinator.<PlatformSender>builder()
+                .parsingExecutor(this::withCommandLock)
+                .suggestionsExecutor(this::withCommandLock)
+                .build();
+        /*
+         * Paper 1.20.6+ gets real Brigadier literals through Cloud's lifecycle-based manager;
+         * older servers use the Bukkit command manager.
+         */
+        final CommandManager<PlatformSender> modern = ModernPaperCommandManager.create(plugin, coordinator);
+        final ReloadableCommandManager legacy = modern != null
+                ? null
+                : new ReloadableCommandManager(
+                        plugin,
+                        coordinator,
+                        SenderMapper.create(
+                                BukkitPlatformSender::wrap,
+                                sender -> (CommandSender) sender.handle()
+                        )
+                );
+        this.manager = modern != null ? modern : legacy;
         /*
          * Addons and RCPs register and delete their commands after the server has started.
          */
         this.manager.settings().set(ManagerSetting.ALLOW_UNSAFE_REGISTRATION, true);
         this.treeRefresh = new BukkitCommandTreeRefresh(plugin, manager, scheduler);
-        this.registerCompletions();
+        if (legacy != null) {
+            this.registerCompletions(legacy);
+        }
 
     }
 
@@ -200,21 +211,23 @@ public final class BukkitCommandBridge implements PlatformCommandBridge {
 
     }
 
-    private void registerCompletions() {
+    private void registerCompletions(
+            final @NotNull ReloadableCommandManager legacy
+    ) {
 
         if (BukkitCommandTreeRefresh.hasMirroredDispatcher(plugin.getServer())) {
-            manager.keepBukkitRoots();
-            if (manager.hasCapability(CloudBukkitCapabilities.ASYNCHRONOUS_COMPLETION)) {
-                manager.registerAsynchronousCompletions();
+            legacy.keepBukkitRoots();
+            if (legacy.hasCapability(CloudBukkitCapabilities.ASYNCHRONOUS_COMPLETION)) {
+                legacy.registerAsynchronousCompletions();
             }
-        } else if (manager.hasCapability(CloudBukkitCapabilities.NATIVE_BRIGADIER)) {
-            manager.registerBrigadier();
-            manager.brigadierManager().setNativeSuggestions(
+        } else if (legacy.hasCapability(CloudBukkitCapabilities.NATIVE_BRIGADIER)) {
+            legacy.registerBrigadier();
+            legacy.brigadierManager().setNativeSuggestions(
                     new TypeToken<MultiplePlayerSelectorParser<PlatformSender>>() {},
                     false
             );
-        } else if (manager.hasCapability(CloudBukkitCapabilities.ASYNCHRONOUS_COMPLETION)) {
-            manager.registerAsynchronousCompletions();
+        } else if (legacy.hasCapability(CloudBukkitCapabilities.ASYNCHRONOUS_COMPLETION)) {
+            legacy.registerAsynchronousCompletions();
         }
 
     }

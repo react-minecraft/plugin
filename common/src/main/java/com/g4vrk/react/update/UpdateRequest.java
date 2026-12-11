@@ -10,7 +10,9 @@ import org.slf4j.Logger;
 
 import java.util.Collection;
 import java.util.Map;
+import java.util.Optional;
 import java.util.StringJoiner;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -55,12 +57,26 @@ final class UpdateRequest implements UpdateControl {
     @Override
     public boolean request() {
 
+        return submit(check);
+
+    }
+
+    /**
+     * Queues a task on the update thread unless a requested check is still queued or running.
+     *
+     * @param task the task
+     * @return {@code false} when it was refused
+     */
+    boolean submit(
+            final @NotNull Runnable task
+    ) {
+
         final ScheduledExecutorService executor = timer.get();
         if (closed.getAsBoolean() || executor == null || !running.compareAndSet(false, true)) {
             return false;
         }
         try {
-            executor.execute(this::run);
+            executor.execute(() -> run(task));
             return true;
         } catch (final RejectedExecutionException closing) {
             running.set(false);
@@ -69,10 +85,36 @@ final class UpdateRequest implements UpdateControl {
 
     }
 
-    private void run() {
+    /**
+     * Queues a task like {@link #submit(Runnable)} and hands out what it returns.
+     *
+     * @param task the task
+     * @param <T>  what the task returns
+     * @return the result once the task ran, or empty when it was refused
+     */
+    <T> @NotNull Optional<CompletableFuture<T>> call(
+            final @NotNull Supplier<T> task
+    ) {
+
+        final CompletableFuture<T> result = new CompletableFuture<>();
+        final boolean accepted = submit(() -> {
+            try {
+                result.complete(task.get());
+            } catch (final RuntimeException failure) {
+                result.completeExceptionally(failure);
+                throw failure;
+            }
+        });
+        return accepted ? Optional.of(result) : Optional.empty();
+
+    }
+
+    private void run(
+            final @NotNull Runnable task
+    ) {
 
         try {
-            check.run();
+            task.run();
         } catch (final RuntimeException failure) {
             logger.error("Could not check for updates", failure);
         } finally {

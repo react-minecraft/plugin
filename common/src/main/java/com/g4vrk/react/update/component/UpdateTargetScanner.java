@@ -9,8 +9,10 @@ import com.g4vrk.react.update.client.ReleaseClient;
 import com.g4vrk.react.update.stage.StagedUpdateStore;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -140,6 +142,54 @@ public final class UpdateTargetScanner {
     ) {
 
         return repository.substring(repository.indexOf('/') + 1);
+
+    }
+
+    /**
+     * Whether an addon is among the jars on disk, by name or by the repository it follows.
+     *
+     * @param present    the descriptors on disk
+     * @param name       the addon name
+     * @param repository the repository, {@code owner/name}
+     * @return {@code true} when it is installed
+     */
+    public static boolean installed(
+            final @NotNull List<ExtensionDescriptor> present,
+            final @NotNull String name,
+            final @NotNull String repository
+    ) {
+
+        for (final ExtensionDescriptor descriptor : present) {
+            if (descriptor.name().equalsIgnoreCase(name)
+                    || (descriptor.github() != null && descriptor.github().repository().equalsIgnoreCase(repository))) {
+                return true;
+            }
+        }
+        return false;
+
+    }
+
+    /**
+     * Deletes the jar of the React RCP, which is disabled.
+     *
+     * @param dataFolder the plugin data folder
+     * @param logger     where it tells what it removed
+     */
+    public static void removeReactRcp(
+            final @NotNull Path dataFolder,
+            final @NotNull Logger logger
+    ) {
+
+        for (final ExtensionDescriptor descriptor : scan(dataFolder, ExtensionKind.RCP)) {
+            if (isReactRcp(descriptor)) {
+                try {
+                    Files.deleteIfExists(descriptor.jar());
+                    logger.info("Removed {}, the React RCP is disabled", descriptor.jar().getFileName());
+                } catch (final IOException failure) {
+                    logger.error("Could not remove {}", descriptor.jar(), failure);
+                }
+            }
+        }
 
     }
 

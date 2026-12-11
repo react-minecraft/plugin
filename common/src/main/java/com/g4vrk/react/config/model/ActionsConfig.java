@@ -19,6 +19,7 @@ public record ActionsConfig(
         RcpAction rcps,
         TestAction test,
         UpdateAction updates,
+        Update update,
         Help help,
         TextAction texts
 ) {
@@ -134,6 +135,24 @@ public record ActionsConfig(
      */
     @ConfigSerializable
     public record UpdateAction(List<String> plugin, List<String> extension) {
+    }
+
+    /**
+     * The replies of {@code /react update}, one run of them per component. {@code allCurrent}
+     * answers a run that had nothing to report and {@code unknown} a name that matches nothing.
+     */
+    @ConfigSerializable
+    public record Update(
+            List<String> busy,
+            List<String> unknown,
+            List<String> allCurrent,
+            List<String> current,
+            List<String> downloadedPlugin,
+            List<String> downloadedExtension,
+            List<String> rebooted,
+            List<String> rebootFailed,
+            List<String> failed
+    ) {
     }
 
     @ConfigSerializable

@@ -49,6 +49,7 @@ permissions:
       react.command.usage: true
       react.command.reload: true
       react.command.reboot: true
+      react.command.update: true
       react.command.link: true
       react.command.rcps: true
       react.command.history: true
@@ -58,6 +59,8 @@ permissions:
       react.alerts: true
       react.monitor: true
   react.command.reload:
+    default: op
+  react.command.update:
     default: op
   react.command.reboot:
     default: op

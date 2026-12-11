@@ -13,7 +13,7 @@
 # How often to check for updates (not more often than every 10m)
 interval: 6h
 
-# Reboot an RCP or addon right after its update is downloaded
+# Reboot an RCP or addon right after its update is downloaded (in the background and with /react update)
 auto-reboot: true
 
 # Tell alert recipients and players with react.notify.update about downloads

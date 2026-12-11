@@ -61,6 +61,17 @@ class ActionsConfigBundledTest {
         assertNotNull(actions.rcps(), "rcps");
         assertText(actions.rcps().statusUnreachable(), "rcps.status-unreachable");
 
+        assertNotNull(actions.update(), "update");
+        assertFalse(actions.update().busy().isEmpty(), "update.busy");
+        assertFalse(actions.update().unknown().isEmpty(), "update.unknown");
+        assertFalse(actions.update().allCurrent().isEmpty(), "update.all-current");
+        assertFalse(actions.update().current().isEmpty(), "update.current");
+        assertFalse(actions.update().downloadedPlugin().isEmpty(), "update.downloaded-plugin");
+        assertFalse(actions.update().downloadedExtension().isEmpty(), "update.downloaded-extension");
+        assertFalse(actions.update().rebooted().isEmpty(), "update.rebooted");
+        assertFalse(actions.update().rebootFailed().isEmpty(), "update.reboot-failed");
+        assertFalse(actions.update().failed().isEmpty(), "update.failed");
+
         assertNotNull(actions.texts(), "texts");
         assertText(actions.texts().allChecks(), "texts.all-checks");
         assertText(actions.texts().unitDay(), "texts.unit-day");

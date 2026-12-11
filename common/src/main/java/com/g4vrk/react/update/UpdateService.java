@@ -31,7 +31,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -65,11 +67,12 @@ public final class UpdateService implements StagedUpdateRegistry, AutoCloseable 
     private final Map<String, UpdateDownloadedEvent> downloaded = new ConcurrentHashMap<>();
     private final UpdateReporter reporter;
     private final Object checks = new Object();
-    private final UpdateControl control;
+    private final UpdateRequest control;
 
     private volatile UpdateConfig settings = new UpdateConfig(Duration.ofHours(6), true, true);
     private volatile @Nullable ScheduledExecutorService timer;
     private volatile boolean closed;
+    private volatile boolean ticking;
 
     /**
      * Where the running plugin jar is and where its update goes.
@@ -186,9 +189,10 @@ public final class UpdateService implements StagedUpdateRegistry, AutoCloseable 
             final @NotNull ScheduledExecutorService timer
     ) {
 
+        ticking = true;
         try {
             settings = configuration.reload(settings);
-            checkAll();
+            checkAll(null);
             if (settings.autoReboot()) {
                 for (final UpdateDownloadedEvent event : pending()) {
                     if (event.kind() != UpdateDownloadedEvent.Kind.PLUGIN) {
@@ -201,6 +205,8 @@ public final class UpdateService implements StagedUpdateRegistry, AutoCloseable 
             }
         } catch (final RuntimeException failure) {
             logger.error("Could not check for updates", failure);
+        } finally {
+            ticking = false;
         }
         if (closed) {
             return;
@@ -266,7 +272,35 @@ public final class UpdateService implements StagedUpdateRegistry, AutoCloseable 
     private void checkRequested() {
 
         settings = configuration.reload(settings);
-        checkAll();
+        checkAll(null);
+
+    }
+
+    /**
+     * Checks now and stages what is newer, with the guard of {@link #control()}.
+     *
+     * @param target {@code plugin}, an RCP or addon name, or {@code null} for all
+     * @return the results, with no entry for a name that matches nothing, or empty while a check runs
+     */
+    public @NotNull Optional<CompletableFuture<List<UpdateResult>>> checkNow(
+            final @Nullable String target
+    ) {
+
+        return ticking ? Optional.empty() : control.call(() -> {
+            settings = configuration.reload(settings);
+            return checkAll(target);
+        });
+
+    }
+
+    /**
+     * Whether a downloaded addon or RCP is rebooted at once.
+     *
+     * @return the {@code auto-reboot} setting
+     */
+    public boolean autoReboot() {
+
+        return settings.autoReboot();
 
     }
 
@@ -299,12 +333,12 @@ public final class UpdateService implements StagedUpdateRegistry, AutoCloseable 
             enabled = configuration.reactRcpEnabled();
         } catch (final ConfigurateException failure) {
             logger.error("Could not read react-rcp.yml, the React RCP is not loaded", failure);
-            removeReactRCP();
+            UpdateTargetScanner.removeReactRcp(dataFolder, logger);
             return;
         }
 
         if (!enabled) {
-            removeReactRCP();
+            UpdateTargetScanner.removeReactRcp(dataFolder, logger);
             statuses.put(ReleaseClient.REACT_RCP, new UpdateState(null, UpdateChannel.RELEASE, null, "disabled"));
             return;
         }
@@ -326,21 +360,6 @@ public final class UpdateService implements StagedUpdateRegistry, AutoCloseable 
 
     }
 
-    private void removeReactRCP() {
-
-        for (final ExtensionDescriptor descriptor : UpdateTargetScanner.scan(dataFolder, ExtensionKind.RCP)) {
-            if (UpdateTargetScanner.isReactRcp(descriptor)) {
-                try {
-                    Files.deleteIfExists(descriptor.jar());
-                    logger.info("Removed {}, the React RCP is disabled", descriptor.jar().getFileName());
-                } catch (final IOException failure) {
-                    logger.error("Could not remove {}", descriptor.jar(), failure);
-                }
-            }
-        }
-
-    }
-
     private void externalAddons() {
 
         final Map<String, MainConfig.ExternalAddon> addons = main.get().externalAddons();
@@ -353,7 +372,7 @@ public final class UpdateService implements StagedUpdateRegistry, AutoCloseable 
             if (addon == null || !addon.downloadNextStart() || addon.repository() == null) {
                 continue;
             }
-            if (!isAddonInstalled(present, entry.getKey(), addon.repository())) {
+            if (!UpdateTargetScanner.installed(present, entry.getKey(), addon.repository())) {
                 install(
                         "addon " + entry.getKey(),
                         addon.repository(),
@@ -364,22 +383,6 @@ public final class UpdateService implements StagedUpdateRegistry, AutoCloseable 
                 );
             }
         }
-
-    }
-
-    private static boolean isAddonInstalled(
-            final @NotNull List<ExtensionDescriptor> present,
-            final @NotNull String name,
-            final @NotNull String repository
-    ) {
-
-        for (final ExtensionDescriptor descriptor : present) {
-            if (descriptor.name().equalsIgnoreCase(name)
-                    || (descriptor.github() != null && descriptor.github().repository().equalsIgnoreCase(repository))) {
-                return true;
-            }
-        }
-        return false;
 
     }
 
@@ -425,7 +428,9 @@ public final class UpdateService implements StagedUpdateRegistry, AutoCloseable 
 
     }
 
-    private void checkAll() {
+    private @NotNull List<UpdateResult> checkAll(
+            final @Nullable String target
+    ) {
 
         synchronized (checks) {
             final List<TargetComponent> components = UpdateTargetScanner.collect(
@@ -445,9 +450,7 @@ public final class UpdateService implements StagedUpdateRegistry, AutoCloseable 
             }
             downloaded.keySet().retainAll(present);
             staging.prune(present);
-            for (final TargetComponent component : components) {
-                check(component);
-            }
+            return UpdateSelection.run(components, target, this::check, statuses);
         }
 
     }

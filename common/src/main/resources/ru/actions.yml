@@ -263,6 +263,47 @@ updates:
   extension:
     - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white><name> <color:#eb2544><version></color> скачан: <click:run_command:'/react reboot <name>'><u>/react reboot <name></u></click>"
 
+# /react update [компонент]. Ответ идёт по каждому компоненту
+update:
+
+  # Проверка уже идёт
+  busy:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <color:#ff3655>Проверка уже идёт"
+    - "[sound] block.note_block.bass;0.8;0.8"
+
+  # Нет компонента с таким именем. <target> - введённое имя
+  unknown:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <color:#ff3655>Нет компонента <white><target>"
+    - "[sound] block.note_block.bass;0.8;0.8"
+
+  # Проверять нечего: нет компонентов с включённым обновлением
+  all-current:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Всё актуально"
+
+  # Версия уже последняя. <name> - plugin или имя, <version>
+  current:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white><name> <color:#eb2544><version></color> актуален"
+
+  # Плагин скачан в plugins/update. <version>
+  downloaded-plugin:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Плагин <color:#eb2544><version></color> скачан, применится после рестарта сервера"
+
+  # Аддон или RCP скачан, а auto-reboot выключен. <name>, <version>
+  downloaded-extension:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white><name> <color:#eb2544><version></color> скачан, примени <click:run_command:'/react reboot <name>'><u>/react reboot <name></u></click>"
+
+  # Аддон или RCP скачан и перезагружен. <name>, <version>
+  rebooted:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white><name> <color:#eb2544><version></color> скачан и перезагружен"
+
+  # Аддон или RCP скачан, но перезагрузка не удалась. <name>, <version>
+  reboot-failed:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <color:#ff3655><name> <version> скачан, но не перезагрузился. Смотри консоль"
+
+  # Проверка не удалась. <name>, <reason> - из texts.update-labels
+  failed:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <color:#ff3655><name>: ошибка <gray><reason>"
+
 # Помощь и ответы на ошибки команд
 help:
 
@@ -281,6 +322,7 @@ help:
     - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react bypass list</color> <white>Список обходов"
     - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react reload</color> <white>Перезагрузка конфигов"
     - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react reboot [цель]</color> <white>Перезапуск плагина/расширений"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react update [компонент]</color> <white>Проверить и скачать обновления"
     - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react rcps</color> <white>Установленные RCP"
     - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react test</color> <white>Безопасные тесты алертов и анализа"
     - "[msg] <reset>"

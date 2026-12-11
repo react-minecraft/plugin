@@ -2,6 +2,7 @@ package com.g4vrk.react.service;
 
 import com.g4vrk.functionalActions.parser.ActionParser;
 import com.g4vrk.react.PermissionKey;
+import com.g4vrk.react.React;
 import com.g4vrk.react.api.ReloadObserver;
 import com.g4vrk.react.api.platform.sender.PlatformSender;
 import com.g4vrk.schedula.task.scheduler.TaskScheduler;
@@ -19,6 +20,7 @@ import com.g4vrk.react.command.argument.impl.RCPListArgument;
 import com.g4vrk.react.command.argument.impl.RebootArgument;
 import com.g4vrk.react.command.argument.impl.ReloadArgument;
 import com.g4vrk.react.command.argument.impl.TestArgument;
+import com.g4vrk.react.command.argument.impl.UpdateArgument;
 import com.g4vrk.react.command.builder.CommandBuilderFactory;
 import com.g4vrk.react.config.model.ActionsConfig;
 import com.g4vrk.react.extension.ExtensionManager;
@@ -27,6 +29,7 @@ import com.g4vrk.react.platform.command.PlatformCommandBridge;
 import com.g4vrk.react.platform.ReactPlatform;
 import com.g4vrk.react.player.registry.PlayerRegistry;
 import com.g4vrk.react.rcp.RCPHost;
+import com.g4vrk.react.update.UpdateCommand;
 import com.g4vrk.react.update.UpdateService;
 import lombok.Getter;
 import lombok.experimental.Accessors;
@@ -92,12 +95,20 @@ public final class CommandService {
         final ReloadArgument reload = new ReloadArgument(builderFactory, scheduler, parser);
         final RebootArgument reboot = new RebootArgument(builderFactory, platform, parser, actions, extensions, scheduler);
         final RCPListArgument rcps = new RCPListArgument(builderFactory, parser, actions, host, updates, notices);
+        final UpdateArgument update = new UpdateArgument(
+                builderFactory,
+                parser,
+                actions,
+                new UpdateCommand(updates::checkNow, updates::autoReboot, extensions::reboot, React.INSTANCE.logger()),
+                extensions,
+                scheduler
+        );
         final DebugArgument debug = new DebugArgument(builderFactory, platformCommands, parser);
         final BypassArgument bypass = new BypassArgument(builderFactory, platformCommands, parser, actions, playerRegistry);
         final TestArgument test = new TestArgument(builderFactory, platformCommands, parser, actions, playerRegistry);
         reboot.bind(manager::command, () -> platformCommands.onCommandsChanged("react"));
         this.rebootArgument = reboot;
-        this.observers = List.of(help, alerts, monitor, debug, bypass, reload, reboot, rcps, test);
+        this.observers = List.of(help, alerts, monitor, debug, bypass, reload, reboot, update, rcps, test);
 
         manager.command(builderFactory.create().handler(context -> help.root(context.sender())));
         manager.command(builderFactory.create()
@@ -117,6 +128,7 @@ public final class CommandService {
                 bypass,
                 reload,
                 reboot,
+                update,
                 new HistoryArgument(builderFactory, platformCommands, historyPrinter, playerRegistry, help::playerOnly),
                 rcps,
                 test,

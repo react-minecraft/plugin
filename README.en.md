@@ -104,6 +104,7 @@ The RCP keeps its own settings in `plugins/React/.rcp/react-inference-rcp/`.
 | `/react rcps`        | Every RCP: version, `api-version`, channel, time of the last check |
 | `/react reboot <all\|rcp\|addons\|name>` | Reload selected extensions |
 | `/react reboot` | Reload React where supported. Folia requires a server restart |
+| `/react update [plugin\|name]` | Check for updates now: the plugin, RCPs and addons with `enabled: true` in `update/*.yml`. RCPs and addons are rebooted when `auto-reboot: true`, the plugin applies after a server restart (`react.command.update`, op by default) |
 | `/react test alert [player] [check] [vl]` | Send a test alert with no VL, punishment or history entry (`react.command.test`) |
 | `/react test inference [player] [probability]` | Preview how the model would rate a probability, shown only to you (`react.command.test`) |
 | `/react link`        | Get a link and confirm the server on the site                      |

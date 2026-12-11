@@ -105,6 +105,7 @@ set "react.api.token=<локальный токен>"
 | `/react rcps`          | Все RCP: версия, `api-version`, канал, время последней проверки |
 | `/react reboot <all\|rcp\|addons\|имя>` | Перезагрузить выбранные расширения |
 | `/react reboot` | Перезагрузить React там, где это поддерживается. На Folia нужен рестарт сервера |
+| `/react update [plugin\|имя]` | Проверить обновления сразу: плагин, RCP и аддоны с `enabled: true` в `update/*.yml`. RCP и аддоны перезагружаются при `auto-reboot: true`, плагин применится после рестарта сервера (`react.command.update`, по умолчанию op) |
 | `/react test alert [игрок] [проверка] [vl]` | Тестовое оповещение без VL, наказаний и записи в историю (`react.command.test`) |
 | `/react test inference [игрок] [вероятность]` | Показать, как модель оценила бы вероятность, только вам (`react.command.test`) |
 | `/react link`          | Получить ссылку и привязать сервер к аккаунту React            |

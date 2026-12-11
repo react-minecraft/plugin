@@ -264,6 +264,47 @@ updates:
   extension:
     - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white><name> <color:#eb2544><version></color> is downloaded: <click:run_command:'/react reboot <name>'><u>/react reboot <name></u></click>"
 
+# /react update [component]. One reply for each component
+update:
+
+  # A check is already running
+  busy:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <color:#ff3655>A check is already running"
+    - "[sound] block.note_block.bass;0.8;0.8"
+
+  # No component has this name. <target> - the name that was typed
+  unknown:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <color:#ff3655>No component named <white><target>"
+    - "[sound] block.note_block.bass;0.8;0.8"
+
+  # Nothing to check: no component has updates enabled
+  all-current:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Everything is up to date"
+
+  # The latest version is running. <name> - plugin or a name, <version>
+  current:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white><name> <color:#eb2544><version></color> is up to date"
+
+  # The plugin is downloaded into plugins/update. <version>
+  downloaded-plugin:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white>Plugin <color:#eb2544><version></color> downloaded, applies on server restart"
+
+  # An addon or RCP is downloaded and auto-reboot is off. <name>, <version>
+  downloaded-extension:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white><name> <color:#eb2544><version></color> is downloaded, apply it with <click:run_command:'/react reboot <name>'><u>/react reboot <name></u></click>"
+
+  # An addon or RCP is downloaded and rebooted. <name>, <version>
+  rebooted:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <white><name> <color:#eb2544><version></color> is downloaded and rebooted"
+
+  # An addon or RCP is downloaded, but its reboot failed. <name>, <version>
+  reboot-failed:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <color:#ff3655><name> <version> is downloaded, reboot failed. See console"
+
+  # The check failed. <name>, <reason> - from texts.update-labels
+  failed:
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <color:#ff3655><name>: error <gray><reason>"
+
 # Help and replies to command errors
 help:
 
@@ -282,6 +323,7 @@ help:
     - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react bypass list</color> <white>List active bypasses"
     - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react reload</color> <white>Reload configs"
     - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react reboot [target]</color> <white>Reboot plugin or extensions"
+    - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react update [component]</color> <white>Check and download updates"
     - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react rcps</color> <white>List installed RCPs"
     - "[msg] <reset> <dark_gray>•</dark_gray> <color:#eb2544>/react test</color> <white>Safe alert and analysis tests"
     - "[msg] <reset>"

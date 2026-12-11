@@ -9,6 +9,7 @@ import com.g4vrk.react.api.rcp.meta.RCPMetadata;
 import com.g4vrk.react.api.rcp.player.RCPPlayer;
 import com.g4vrk.react.api.rcp.player.registry.RCPPlayerRegistry;
 import com.g4vrk.react.api.rcp.verdict.InferenceResult;
+import com.g4vrk.react.api.update.UpdateControl;
 import com.g4vrk.react.player.TrackedPlayerImpl;
 import com.g4vrk.react.rcp.RCPHost;
 import net.kyori.adventure.text.Component;
@@ -31,6 +32,7 @@ public final class HostedRCPEnvironment extends ScopedEnvironment implements RCP
 
     private final RCPHost host;
     private final RCPMetadata metadata;
+    private final UpdateControl updates;
     private final ExecutorService inferenceExecutor;
     private volatile List<RCPPlayerListener> playerListeners = List.of();
 
@@ -48,6 +50,7 @@ public final class HostedRCPEnvironment extends ScopedEnvironment implements RCP
         super(context, descriptor, directory, classLoader);
         this.host = context.rcpHost();
         this.metadata = descriptor.rcpMetadata();
+        this.updates = context.updates();
         this.inferenceExecutor = Executors.newSingleThreadExecutor(runnable -> {
             final Thread thread = new Thread(runnable, "React-Inference-" + descriptor.name());
             thread.setDaemon(true);
@@ -131,6 +134,13 @@ public final class HostedRCPEnvironment extends ScopedEnvironment implements RCP
     ) {
 
         this.commandNotice = closed ? null : notice;
+
+    }
+
+    @Override
+    public @Nullable UpdateControl updates() {
+
+        return closed ? null : updates;
 
     }
 

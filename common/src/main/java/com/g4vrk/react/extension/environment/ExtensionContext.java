@@ -8,6 +8,7 @@ import com.g4vrk.react.api.punish.registry.PunishmentRegistry;
 import com.g4vrk.schedula.task.scheduler.TaskScheduler;
 import com.g4vrk.react.api.platform.player.PlatformPlayer;
 import com.g4vrk.react.api.text.TextFormatter;
+import com.g4vrk.react.api.update.UpdateControl;
 import com.g4vrk.react.platform.command.PlatformCommandBridge;
 import com.g4vrk.react.platform.listener.PlatformListenerBridge;
 import com.g4vrk.react.player.registry.PlayerRegistry;
@@ -35,6 +36,7 @@ import java.nio.file.Path;
  * @param players      the tracked players
  * @param rcpHost      where RCP environments attach
  * @param punishments  the rules of punishments.yml
+ * @param updates      the on-demand update control
  */
 public record ExtensionContext(
         @NotNull PlatformServer platform,
@@ -49,7 +51,8 @@ public record ExtensionContext(
         @NotNull PlatformListenerBridge listeners,
         @NotNull PlayerRegistry players,
         @NotNull RCPHost rcpHost,
-        @NotNull PunishmentRegistry punishments
+        @NotNull PunishmentRegistry punishments,
+        @NotNull UpdateControl updates
 ) {
 
     /**

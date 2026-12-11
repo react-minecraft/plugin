@@ -201,7 +201,8 @@ public final class React {
                         platformListeners,
                         playerRegistry,
                         rcpHost,
-                        punishmentManager
+                        punishmentManager,
+                        updates.control()
                 ),
                 updates
         );

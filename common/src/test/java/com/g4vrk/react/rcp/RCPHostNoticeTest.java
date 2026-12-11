@@ -357,6 +357,7 @@ final class RCPHostNoticeTest {
                 new TestListenerBridge(),
                 new PlayerRegistry(),
                 host,
+                null,
                 null
         );
         final ExtensionDescriptor descriptor = new ExtensionDescriptor(

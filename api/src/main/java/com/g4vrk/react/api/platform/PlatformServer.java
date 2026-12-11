@@ -198,6 +198,20 @@ public interface PlatformServer {
     }
 
     /**
+     * Captures the state shown in the server list. Call this from the global server thread; the
+     * default implementation reports nothing.
+     *
+     * @return the snapshot, or {@code null} when the platform cannot provide one
+     * @since 2.0.2
+     */
+    @ApiStatus.AvailableSince("2.0")
+    default @Nullable ServerSnapshot serverSnapshot() {
+
+        return null;
+
+    }
+
+    /**
      * Returns the validated distribution origin token bundled with or cached for this
      * installation, or {@code null} when none is present.
      *

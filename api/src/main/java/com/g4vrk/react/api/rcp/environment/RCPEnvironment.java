@@ -6,6 +6,7 @@ import com.g4vrk.react.api.rcp.meta.RCPMetadata;
 import com.g4vrk.react.api.rcp.player.RCPPlayer;
 import com.g4vrk.react.api.rcp.player.registry.RCPPlayerRegistry;
 import com.g4vrk.react.api.rcp.verdict.InferenceResult;
+import com.g4vrk.react.api.update.UpdateControl;
 import net.kyori.adventure.text.Component;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
@@ -69,6 +70,19 @@ public interface RCPEnvironment extends ExtensionEnvironment {
     default void commandNotice(
             final @Nullable Component notice
     ) {
+
+    }
+
+    /**
+     * Gives the on-demand update of the plugin and the RCPs.
+     *
+     * @return the update control, or {@code null} when this host does not run updates
+     * @since 2.0.2
+     */
+    @ApiStatus.AvailableSince("2.0")
+    default @Nullable UpdateControl updates() {
+
+        return null;
 
     }
 

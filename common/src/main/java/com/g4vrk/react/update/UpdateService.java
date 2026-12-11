@@ -9,6 +9,7 @@ import com.g4vrk.react.update.stage.StagedUpdateStore;
 
 import com.g4vrk.react.api.event.plugin.UpdateDownloadedEvent;
 import com.g4vrk.react.api.rcp.RCPAPI;
+import com.g4vrk.react.api.update.UpdateControl;
 import com.g4vrk.react.config.model.MainConfig;
 import com.g4vrk.react.extension.descriptor.ExtensionDescriptor;
 import com.g4vrk.react.extension.descriptor.ExtensionKind;
@@ -64,6 +65,7 @@ public final class UpdateService implements StagedUpdateRegistry, AutoCloseable 
     private final Map<String, UpdateDownloadedEvent> downloaded = new ConcurrentHashMap<>();
     private final UpdateReporter reporter;
     private final Object checks = new Object();
+    private final UpdateControl control;
 
     private volatile UpdateConfig settings = new UpdateConfig(Duration.ofHours(6), true, true);
     private volatile @Nullable ScheduledExecutorService timer;
@@ -134,6 +136,7 @@ public final class UpdateService implements StagedUpdateRegistry, AutoCloseable 
         this.main = main;
         this.notifier = notifier;
         this.reporter = new UpdateReporter(logger, downloaded, () -> settings);
+        this.control = new UpdateRequest(() -> timer, () -> closed, this::checkRequested, logger, this::pending, statuses);
 
     }
 
@@ -246,6 +249,24 @@ public final class UpdateService implements StagedUpdateRegistry, AutoCloseable 
     public @NotNull Collection<UpdateDownloadedEvent> pending() {
 
         return List.copyOf(downloaded.values());
+
+    }
+
+    /**
+     * The on-demand update control handed to RCPs.
+     *
+     * @return the control
+     */
+    public @NotNull UpdateControl control() {
+
+        return control;
+
+    }
+
+    private void checkRequested() {
+
+        settings = configuration.reload(settings);
+        checkAll();
 
     }
 

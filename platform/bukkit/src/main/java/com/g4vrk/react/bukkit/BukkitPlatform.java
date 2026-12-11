@@ -2,6 +2,7 @@ package com.g4vrk.react.bukkit;
 
 import com.cryptomorin.xseries.XSound;
 import com.g4vrk.react.api.platform.AimSnapshot;
+import com.g4vrk.react.api.platform.ServerSnapshot;
 import com.g4vrk.react.api.platform.player.PlatformPlayer;
 import com.g4vrk.react.api.platform.sender.PlatformSender;
 import com.g4vrk.react.bukkit.command.BukkitCommandBridge;
@@ -13,6 +14,7 @@ import com.g4vrk.react.bukkit.sender.BukkitPlatformSender;
 import com.g4vrk.react.bukkit.util.BukkitBedrockDetector;
 import com.g4vrk.react.bukkit.util.BukkitEntityRegion;
 import com.g4vrk.react.bukkit.util.BukkitServerFingerprint;
+import com.g4vrk.react.bukkit.util.BukkitServerSnapshot;
 import com.g4vrk.react.placeholder.registry.SimplePlaceholderRegistry;
 import com.g4vrk.react.platform.ReactPlatform;
 import com.g4vrk.react.platform.command.PlatformCommandBridge;
@@ -122,6 +124,13 @@ public final class BukkitPlatform implements ReactPlatform {
     public @NotNull String serverFingerprint() {
 
         return BukkitServerFingerprint.of(Bukkit.getServer());
+
+    }
+
+    @Override
+    public @Nullable ServerSnapshot serverSnapshot() {
+
+        return BukkitServerSnapshot.capture(plugin.getServer());
 
     }
 

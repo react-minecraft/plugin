@@ -83,13 +83,14 @@ public final class AimAI extends Check implements ReloadObserver<AimAIConfig> {
         final double violationsBefore = violations();
 
         String details = null;
+        boolean alerted = false;
         if (isFlagged(probability)) {
             if (debugEnabled()) {
                 debug("Flagged (" + result.displayName() + "): " + probability + " >= " + threshold);
             }
             details = formatDetails(probability, result.displayName());
             if (fail(1, details, generation) && player.isInferenceCurrent(generation)) {
-                alert(details);
+                alerted = alertPublished(details);
             }
         } else {
             if (debugEnabled()) {
@@ -109,7 +110,7 @@ public final class AimAI extends Check implements ReloadObserver<AimAIConfig> {
             if (details == null) {
                 details = formatDetails(probability, result.displayName());
             }
-            monitor(details);
+            monitor(details, alerted);
         }
 
         final InferenceHistoryEntry entry = new InferenceHistoryEntry(

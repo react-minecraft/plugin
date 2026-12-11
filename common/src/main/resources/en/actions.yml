@@ -23,7 +23,7 @@ alerts:
   # Actions run for every alert. <player> - the player, <check> - the check,
   # <violations> or <vl> - violations, <details> - details from the check
   alert:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <color:#eb2544><player></color> <white>failed <color:#eb2544><check></color> <dark_gray>(x<vl>) <gray><details></gray>"
+    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <color:#eb2544><player></color><gray>:</gray> <white><check></white> <dark_gray>x<vl></dark_gray> <details>"
 
   # Actions performed when alerts are enabled
   on-enable:
@@ -47,7 +47,7 @@ monitor:
 
   # Actions run for every analysis, placeholders as in alerts.alert
   message:
-    - "[msg] <b><gradient:#747474:#6C6C6C>⚡ ᴍᴏɴɪᴛᴏʀ</gradient></b> <dark_gray>»</dark_gray> <white>Analysis:</white> <color:#747474><player></color> <dark_gray>→</dark_gray> <color:#747474><check></color> <gray><details></gray>"
+    - "[msg] <b><gradient:#747474:#6C6C6C>⚡ ᴍᴏɴɪᴛᴏʀ</gradient></b> <dark_gray>»</dark_gray> <color:#747474><player></color><dark_gray>:</dark_gray> <details>"
 
   # Actions performed when monitoring is enabled
   on-enable:

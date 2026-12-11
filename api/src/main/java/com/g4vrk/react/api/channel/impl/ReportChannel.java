@@ -154,6 +154,39 @@ public final class ReportChannel extends AudienceChannel<CheckReport> {
     @Override
     public void publish(final @NotNull CheckReport report) {
 
+        this.publish(report, null);
+
+    }
+
+    /**
+     * Checks whether the recipient is subscribed to this report.
+     *
+     * @param recipient the recipient
+     * @param report    the report
+     * @return {@code true} when {@link #publish(CheckReport)} would deliver the report to it
+     */
+    public boolean receives(
+            final @NotNull Audience recipient,
+            final @NotNull CheckReport report
+    ) {
+
+        final Subscription subscription = subscriptions.get(recipient);
+        return subscription != null && subscription.accepts(report);
+
+    }
+
+    /**
+     * Publishes the report to every matching recipient except those that already receive it
+     * through the {@code excluded} channel.
+     *
+     * @param report   the report
+     * @param excluded the channel whose recipients are skipped, or {@code null} to skip nobody
+     */
+    public void publish(
+            final @NotNull CheckReport report,
+            final @Nullable ReportChannel excluded
+    ) {
+
         if (subscriptions.isEmpty()) {
             return;
         }
@@ -163,12 +196,12 @@ public final class ReportChannel extends AudienceChannel<CheckReport> {
         List<Audience> batch = null;
 
         for (final Map.Entry<Audience, Subscription> entry : subscriptions.entrySet()) {
-            final Set<UUID> players = entry.getValue().players();
-            final String check = entry.getValue().checkId();
-
-            if ((players == null || players.contains(report.player()))
-                    && (check == null || check.equalsIgnoreCase(report.checkId()))) {
+            if (entry.getValue().accepts(report)) {
                 final Audience recipient = entry.getKey();
+                if (excluded != null && excluded.receives(recipient, report)) {
+                    continue;
+                }
+
                 if (first == null) {
                     first = recipient;
                 } else {
@@ -193,6 +226,13 @@ public final class ReportChannel extends AudienceChannel<CheckReport> {
      * The complete report filter published by one subscription change.
      */
     private record Subscription(@Nullable Set<UUID> players, @Nullable String checkId) {
+
+        private boolean accepts(final @NotNull CheckReport report) {
+
+            return (players == null || players.contains(report.player()))
+                    && (checkId == null || checkId.equalsIgnoreCase(report.checkId()));
+
+        }
 
         private boolean matches(final @Nullable Set<UUID> targets, final @Nullable String check) {
 

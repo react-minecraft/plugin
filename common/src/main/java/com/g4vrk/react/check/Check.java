@@ -220,11 +220,28 @@ public abstract class Check implements com.g4vrk.react.api.check.Check {
             final @NotNull String details
     ) {
 
+        this.alertPublished(details);
+
+    }
+
+    /**
+     * Posts the alert event and publishes the alert unless the event was cancelled.
+     *
+     * @param details the alert details
+     * @return {@code true} when the alert was published
+     */
+    protected final boolean alertPublished(
+            final @NotNull String details
+    ) {
+
         final AlertEvent event = React.INSTANCE.events().post(new AlertEvent(this.report(details)));
 
-        if (!event.cancelled()) {
-            BuiltinChannelRegistry.ALERTS.publish(event.report());
+        if (event.cancelled()) {
+            return false;
         }
+
+        BuiltinChannelRegistry.ALERTS.publish(event.report());
+        return true;
 
     }
 
@@ -232,10 +249,26 @@ public abstract class Check implements com.g4vrk.react.api.check.Check {
             final @NotNull String details
     ) {
 
+        this.monitor(details, false);
+
+    }
+
+    /**
+     * Posts the monitor event and publishes the monitor message.
+     *
+     * @param details the monitor details
+     * @param alerted {@code true} when the same result was just published as an alert; recipients
+     *                of that alert are skipped so they do not get a duplicate line
+     */
+    protected final void monitor(
+            final @NotNull String details,
+            final boolean alerted
+    ) {
+
         final MonitorEvent event = React.INSTANCE.events().post(new MonitorEvent(this.report(details)));
 
         if (!event.cancelled()) {
-            BuiltinChannelRegistry.MONITOR.publish(event.report());
+            BuiltinChannelRegistry.MONITOR.publish(event.report(), alerted ? BuiltinChannelRegistry.ALERTS : null);
         }
 
     }

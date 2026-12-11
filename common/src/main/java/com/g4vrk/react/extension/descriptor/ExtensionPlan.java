@@ -91,11 +91,19 @@ public final class ExtensionPlan implements ExtensionBootstrapContext {
 
     }
 
-    public void loadLibraries(final ExtensionClassLoader loader, final Path directory) throws IOException, InterruptedException {
+    /**
+     * Adds the declared libraries to the loader from the plugin-wide cache.
+     *
+     * @param loader     the extension class loader
+     * @param dataFolder the plugin data folder that holds the shared {@code .data/libraries} cache
+     * @throws IOException          when a library cannot be downloaded or verified
+     * @throws InterruptedException when the download is interrupted
+     */
+    public void loadLibraries(final ExtensionClassLoader loader, final Path dataFolder) throws IOException, InterruptedException {
 
         final LibraryCache cache = new LibraryCache();
         for (final Map.Entry<URI, String> library : libraries.entrySet()) {
-            loader.addLibrary(cache.resolve(directory, library.getKey(), library.getValue()).toUri().toURL());
+            loader.addLibrary(cache.resolve(dataFolder, library.getKey(), library.getValue()).toUri().toURL());
         }
 
     }

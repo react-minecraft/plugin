@@ -1,5 +1,6 @@
 package com.g4vrk.react.extension.library;
 
+import com.g4vrk.react.storage.constant.StorageConstant;
 import com.g4vrk.react.util.HexCodec;
 import org.jetbrains.annotations.NotNull;
 
@@ -21,6 +22,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
 /**
@@ -28,6 +30,9 @@ import java.util.regex.Pattern;
  */
 public final class LibraryCache {
 
+    private static final String LIBRARIES = "libraries";
+    private static final System.Logger LOGGER = System.getLogger(LibraryCache.class.getName());
+    private static final AtomicBoolean OLD_FOLDER_NOTICE = new AtomicBoolean();
     private static final long MAX_LIBRARY_BYTES = 64L * 1024 * 1024;
     private static final Pattern FILENAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9_.+-]*\\.jar");
     private static final Pattern PATH_SEGMENT = Pattern.compile("[A-Za-z0-9][A-Za-z0-9_.+-]{0,127}");
@@ -99,11 +104,12 @@ public final class LibraryCache {
             final @NotNull String sha256
     ) throws IOException {
 
+        migrate(dataDirectory);
         final String host = source.getHost().toLowerCase(Locale.ROOT);
         final String[] segments = source.getRawPath().substring(1).split("/", -1);
-        Path relative = Path.of("libraries", "_urls", sha256);
+        Path relative = Path.of(StorageConstant.DATA_DIRECTORY, LIBRARIES, "_urls", sha256);
         if (safeSegment(host) && segments.length <= 16) {
-            Path repository = Path.of("libraries", host);
+            Path repository = Path.of(StorageConstant.DATA_DIRECTORY, LIBRARIES, host);
             for (int index = 0; index < segments.length - 1; index++) {
                 if (!safeSegment(segments[index])) {
                     repository = null;
@@ -130,6 +136,31 @@ public final class LibraryCache {
             }
         }
         return directory;
+
+    }
+
+    /**
+     * Moves the pre-{@code .data} {@code libraries} folder once; leaves it untouched if the move is not possible.
+     */
+    private static synchronized void migrate(final @NotNull Path dataDirectory) {
+
+        final Path old = dataDirectory.resolve(LIBRARIES);
+        if (!Files.isDirectory(old, LinkOption.NOFOLLOW_LINKS)) {
+            return;
+        }
+        final Path target = dataDirectory.resolve(StorageConstant.DATA_DIRECTORY).resolve(LIBRARIES);
+        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+            if (OLD_FOLDER_NOTICE.compareAndSet(false, true)) {
+                LOGGER.log(System.Logger.Level.INFO, "Old library cache {0} is no longer used and can be removed", old);
+            }
+            return;
+        }
+        try {
+            Files.createDirectories(target.getParent());
+            Files.move(old, target, StandardCopyOption.ATOMIC_MOVE);
+        } catch (final IOException failure) {
+            LOGGER.log(System.Logger.Level.DEBUG, "Could not move library cache " + old + ", downloading again", failure);
+        }
 
     }
 

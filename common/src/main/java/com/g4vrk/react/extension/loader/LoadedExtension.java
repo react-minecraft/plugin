@@ -95,7 +95,7 @@ public final class LoadedExtension {
         ScopedEnvironment environment = null;
         try {
             classLoader.link(dependencies.values());
-            plan.loadLibraries(classLoader, directory);
+            plan.loadLibraries(classLoader, context.dataFolder());
             final Class<?> mainClass = Class.forName(descriptor.mainClass(), true, classLoader);
             final Object instance;
 

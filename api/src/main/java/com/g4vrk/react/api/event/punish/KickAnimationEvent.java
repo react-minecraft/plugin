@@ -2,6 +2,7 @@ package com.g4vrk.react.api.event.punish;
 
 import com.g4vrk.react.api.event.Event;
 import com.g4vrk.react.api.platform.player.PlatformPlayer;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -13,6 +14,7 @@ import java.util.function.Consumer;
  * The core owns the command, player identity and timeout. Cancelling a rule belongs
  * in CheckPunishEvent, before this event is posted.
  */
+@ApiStatus.AvailableSince("2.0.9")
 public final class KickAnimationEvent extends Event {
 
     private final PlatformPlayer player;

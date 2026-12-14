@@ -12,15 +12,18 @@ pluginManagement {
 
 rootProject.name = "react"
 
-include(
-    "api",
-    "common",
-    "platform:bukkit",
-    "platform:folia",
-    "platform:fabric",
-    "platform:minestom",
-    "platform:sponge"
-)
+include("api", "common")
+
+// Publishing the libraries does not require configuring a game client or resolving platform SDKs.
+if (providers.gradleProperty("react.librariesOnly").orNull != "true") {
+    include(
+        "platform:bukkit",
+        "platform:folia",
+        "platform:fabric",
+        "platform:minestom",
+        "platform:sponge"
+    )
+}
 
 dependencyResolutionManagement {
 

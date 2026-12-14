@@ -58,6 +58,15 @@ public interface PlatformCommandBridge {
     }
 
     /**
+     * Called on the mutation thread right before every single Cloud tree mutation (register or
+     * delete of a root) so the platform can wait for client tree updates started by the previous
+     * mutation, which still read the live dispatcher.
+     */
+    default void beforeTreeMutation() {
+
+    }
+
+    /**
      * Executes a Cloud command tree mutation on the thread required by the platform dispatcher.
      *
      * @param mutation the mutation to execute

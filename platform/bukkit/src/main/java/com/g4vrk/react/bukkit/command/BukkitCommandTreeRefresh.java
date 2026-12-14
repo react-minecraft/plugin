@@ -30,6 +30,7 @@ final class BukkitCommandTreeRefresh implements Consumer<String> {
     private final Plugin plugin;
     private final CommandManager<PlatformSender> manager;
     private final TaskScheduler<PlatformPlayer> scheduler;
+    private final CommandSendDrain sendDrain;
     private final @Nullable Method syncCommands;
     private final boolean nativeTree;
     private final Set<String> labels = new HashSet<>();
@@ -39,6 +40,7 @@ final class BukkitCommandTreeRefresh implements Consumer<String> {
             final @NotNull Plugin plugin,
             final @NotNull CommandManager<PlatformSender> manager,
             final @NotNull TaskScheduler<PlatformPlayer> scheduler,
+            final @NotNull CommandSendDrain sendDrain,
             final boolean nativeTree
     ) {
 
@@ -46,6 +48,7 @@ final class BukkitCommandTreeRefresh implements Consumer<String> {
         this.nativeTree = nativeTree;
         this.manager = manager;
         this.scheduler = scheduler;
+        this.sendDrain = sendDrain;
         this.syncCommands = legacySync(plugin.getServer());
 
     }
@@ -111,7 +114,9 @@ final class BukkitCommandTreeRefresh implements Consumer<String> {
     /**
      * Cloud's Paper handler merges late subcommands into the wrapper Paper returns for an existing
      * root, which never reaches the real dispatcher on Paper 1.21+ (ApiMirrorRootNode). Re-register
-     * the whole root from the current Cloud tree instead.
+     * the whole root from the current Cloud tree instead. Cloud updates the players' command trees
+     * after each call, so the asynchronous build of the previous one is awaited before the next
+     * mutation.
      */
     private void reregisterRoots() {
 
@@ -128,7 +133,9 @@ final class BukkitCommandTreeRefresh implements Consumer<String> {
                 continue;
             }
             try {
+                sendDrain.await();
                 handler.unregisterRootCommand(owner.rootComponent());
+                sendDrain.await();
                 handler.registerCommand(owner);
             } catch (final RuntimeException failure) {
                 plugin.getLogger().log(Level.WARNING, "Could not refresh the Brigadier tree of /" + label, failure);

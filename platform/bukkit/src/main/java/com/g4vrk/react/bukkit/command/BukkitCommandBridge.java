@@ -52,6 +52,7 @@ public final class BukkitCommandBridge implements PlatformCommandBridge {
     private final TaskScheduler<PlatformPlayer> scheduler;
     private final CommandManager<PlatformSender> manager;
     private final BukkitCommandTreeRefresh treeRefresh;
+    private final CommandSendDrain sendDrain;
 
     public BukkitCommandBridge(
             final @NotNull Plugin plugin,
@@ -84,7 +85,8 @@ public final class BukkitCommandBridge implements PlatformCommandBridge {
          * Addons and RCPs register and delete their commands after the server has started.
          */
         this.manager.settings().set(ManagerSetting.ALLOW_UNSAFE_REGISTRATION, true);
-        this.treeRefresh = new BukkitCommandTreeRefresh(plugin, manager, scheduler, modern != null);
+        this.sendDrain = CommandSendDrain.create(plugin, modern != null);
+        this.treeRefresh = new BukkitCommandTreeRefresh(plugin, manager, scheduler, sendDrain, modern != null);
         if (legacy != null) {
             this.registerCompletions(legacy);
         }
@@ -161,6 +163,13 @@ public final class BukkitCommandBridge implements PlatformCommandBridge {
     ) {
 
         this.treeRefresh.accept(rootLabel);
+
+    }
+
+    @Override
+    public void beforeTreeMutation() {
+
+        this.sendDrain.await();
 
     }
 

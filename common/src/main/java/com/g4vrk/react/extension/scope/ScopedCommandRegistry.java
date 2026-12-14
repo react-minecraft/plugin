@@ -71,8 +71,7 @@ public final class ScopedCommandRegistry implements CommandRegistrar, AutoClosea
                 if (this.closed) {
                     throw new IllegalStateException("Command scope is closed: " + this.owner);
                 }
-                this.platformCommands.beforeTreeMutation();
-                this.manager.command(command);
+                this.platformCommands.insertCommand(command);
                 this.commands.computeIfAbsent(label, ignored -> new ArrayList<>()).add(command);
                 this.platformCommands.onCommandsChanged(label);
             }
@@ -115,8 +114,7 @@ public final class ScopedCommandRegistry implements CommandRegistrar, AutoClosea
             this.platformCommands.beforeTreeMutation();
             this.manager.deleteRootCommand(label);
             for (final Command<PlatformSender> command : retained) {
-                this.platformCommands.beforeTreeMutation();
-                this.manager.command(command);
+                this.platformCommands.insertCommand(command);
             }
             this.commands.remove(label);
             this.platformCommands.onCommandsChanged(label);

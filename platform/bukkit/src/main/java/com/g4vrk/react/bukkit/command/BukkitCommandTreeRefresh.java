@@ -31,6 +31,7 @@ final class BukkitCommandTreeRefresh implements Consumer<String> {
     private final CommandManager<PlatformSender> manager;
     private final TaskScheduler<PlatformPlayer> scheduler;
     private final CommandSendDrain sendDrain;
+    private final SilentCommandInsert silentInsert;
     private final @Nullable Method syncCommands;
     private final boolean nativeTree;
     private final Set<String> labels = new HashSet<>();
@@ -41,6 +42,7 @@ final class BukkitCommandTreeRefresh implements Consumer<String> {
             final @NotNull CommandManager<PlatformSender> manager,
             final @NotNull TaskScheduler<PlatformPlayer> scheduler,
             final @NotNull CommandSendDrain sendDrain,
+            final @NotNull SilentCommandInsert silentInsert,
             final boolean nativeTree
     ) {
 
@@ -49,6 +51,7 @@ final class BukkitCommandTreeRefresh implements Consumer<String> {
         this.manager = manager;
         this.scheduler = scheduler;
         this.sendDrain = sendDrain;
+        this.silentInsert = silentInsert;
         this.syncCommands = legacySync(plugin.getServer());
 
     }
@@ -114,7 +117,8 @@ final class BukkitCommandTreeRefresh implements Consumer<String> {
     /**
      * Cloud's Paper handler merges late subcommands into the wrapper Paper returns for an existing
      * root, which never reaches the real dispatcher on Paper 1.21+ (ApiMirrorRootNode). Re-register
-     * the whole root from the current Cloud tree instead. Cloud updates the players' command trees
+     * the whole root from the current Cloud tree instead, once per tick for all inserts that
+     * {@link SilentCommandInsert} kept from the dispatcher. Cloud updates the players' command trees
      * after each call, so the asynchronous build of the previous one is awaited before the next
      * mutation.
      */
@@ -135,6 +139,7 @@ final class BukkitCommandTreeRefresh implements Consumer<String> {
             try {
                 sendDrain.await();
                 handler.unregisterRootCommand(owner.rootComponent());
+                silentInsert.forget(label);
                 sendDrain.await();
                 handler.registerCommand(owner);
             } catch (final RuntimeException failure) {

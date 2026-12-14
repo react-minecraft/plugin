@@ -13,6 +13,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.IllegalPluginAccessException;
 import org.bukkit.plugin.Plugin;
+import org.incendo.cloud.Command;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.SenderMapper;
 import org.incendo.cloud.bukkit.CloudBukkitCapabilities;
@@ -53,6 +54,7 @@ public final class BukkitCommandBridge implements PlatformCommandBridge {
     private final CommandManager<PlatformSender> manager;
     private final BukkitCommandTreeRefresh treeRefresh;
     private final CommandSendDrain sendDrain;
+    private final SilentCommandInsert silentInsert;
 
     public BukkitCommandBridge(
             final @NotNull Plugin plugin,
@@ -86,7 +88,8 @@ public final class BukkitCommandBridge implements PlatformCommandBridge {
          */
         this.manager.settings().set(ManagerSetting.ALLOW_UNSAFE_REGISTRATION, true);
         this.sendDrain = CommandSendDrain.create(plugin, modern != null);
-        this.treeRefresh = new BukkitCommandTreeRefresh(plugin, manager, scheduler, sendDrain, modern != null);
+        this.silentInsert = SilentCommandInsert.create(plugin, manager, sendDrain, modern != null);
+        this.treeRefresh = new BukkitCommandTreeRefresh(plugin, manager, scheduler, sendDrain, silentInsert, modern != null);
         if (legacy != null) {
             this.registerCompletions(legacy);
         }
@@ -170,6 +173,15 @@ public final class BukkitCommandBridge implements PlatformCommandBridge {
     public void beforeTreeMutation() {
 
         this.sendDrain.await();
+
+    }
+
+    @Override
+    public void insertCommand(
+            final @NotNull Command<PlatformSender> command
+    ) {
+
+        this.silentInsert.insert(command);
 
     }
 

@@ -2,6 +2,7 @@ package com.g4vrk.react.platform.command;
 
 import com.g4vrk.react.api.platform.player.PlatformPlayer;
 import com.g4vrk.react.api.platform.sender.PlatformSender;
+import org.incendo.cloud.Command;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.component.CommandComponent;
 import org.incendo.cloud.key.CloudKey;
@@ -63,6 +64,22 @@ public interface PlatformCommandBridge {
      * mutation, which still read the live dispatcher.
      */
     default void beforeTreeMutation() {
+
+    }
+
+    /**
+     * Inserts a command into the Cloud tree after startup. The caller must report its root with
+     * {@link #onCommandsChanged(String)} afterwards, platforms may defer the client tree update
+     * until then.
+     *
+     * @param command the command to insert
+     */
+    default void insertCommand(
+            final @NotNull Command<PlatformSender> command
+    ) {
+
+        beforeTreeMutation();
+        manager().command(command);
 
     }
 

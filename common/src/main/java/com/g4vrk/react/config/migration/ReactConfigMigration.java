@@ -57,6 +57,15 @@ public final class ReactConfigMigration {
                     group.removeChild("actions");
                 }
             })
+            .step(root -> {
+                final ConfigurationNode stock = root.node("punishments", "aim", "every", "10;8");
+                if (stock.isList() && stock.childrenList().size() == 1) {
+                    final ConfigurationNode line = stock.childrenList().get(0);
+                    if ("[console] kick <player> [React] Heuristic violations (Aim-AI)".equals(line.getString())) {
+                        line.set("[kick] [React] Heuristic violations (Aim-AI)");
+                    }
+                }
+            })
             .build();
 
     private static final ConfigMigrationChain MAIN = ConfigMigrationChain.builder()

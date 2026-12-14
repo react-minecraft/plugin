@@ -115,6 +115,14 @@ The RCP keeps its own settings in `plugins/React/.rcp/react-inference-rcp/`.
 
 ---
 
+## Rule-based kicks
+
+In `punishments.yml`, `[kick] <reason>` disconnects the player who triggered the rule. The default Aim-AI threshold is 10 VL and repeats every 8 VL. Set both `at: {}` and `every: {}` to empty maps for alerts only.
+
+With a compatible Punish addon, the disconnect occurs at impact. Without a provider the kick runs immediately. Use `[console] kick <player> ...` to dispatch a direct command. The version 4 migration replaces only the original single stock line at `aim.every."10;8"`, preserving custom commands and thresholds.
+
+Extensions can offer a scene through `KickAnimationEvent.offer(...)`. The core accepts the first offer after checking `CheckPunishEvent` cancellation. Invoke the supplied `Runnable` at impact. The core guards against repeated completion, a different login and stalled playback, with a 640-tick timeout.
+
 ## Building from Source
 
 Use JDK 21.

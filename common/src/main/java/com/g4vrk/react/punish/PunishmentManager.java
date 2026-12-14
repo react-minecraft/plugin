@@ -13,6 +13,7 @@ import com.g4vrk.schedula.task.scheduler.TaskScheduler;
 import com.g4vrk.react.api.platform.player.PlatformPlayer;
 import com.g4vrk.schedula.task.TickSchedule;
 import com.g4vrk.react.check.Check;
+import com.g4vrk.react.punish.kick.KickDispatcher;
 import com.g4vrk.react.punish.rule.PunishmentRuleCompiler;
 import com.g4vrk.react.punish.rule.PunishmentRuleCompiler.ActionStep;
 import com.g4vrk.react.punish.rule.PunishmentRuleCompiler.CompiledCatalog;
@@ -41,7 +42,7 @@ import java.util.stream.Stream;
  * runs when a multiple of {@code M} is crossed, and {@code every: {"N;M": [...]}} at {@code N}, then every
  * {@code M}. One increase triggers a rule at most once, at the highest crossed level. Lines use
  * the common actions with {@code <player>}, {@code <check>} and {@code <vl>};
- * {@code [alert]}, {@code [log]}, {@code [reset-vl]} and {@code [console]} are handled here.
+ * {@code [alert]}, {@code [log]}, {@code [reset-vl]}, {@code [kick]} and {@code [console]} are handled here.
  * Actions start in configuration order; console commands are scheduled and may finish later.
  * A cancelled {@link CheckPunishEvent} skips a rule.</p>
  */
@@ -52,6 +53,7 @@ public final class PunishmentManager implements PunishmentRegistry, ReloadObserv
     private final TaskScheduler<PlatformPlayer> scheduler;
     private final ActionParser<Audience> parser;
     private final EventDispatcher events;
+    private final KickDispatcher kicks;
 
     private volatile Map<String, RuleSet> rules = Map.of();
     private volatile Map<String, List<PunishmentRule>> view = Map.of();
@@ -65,6 +67,7 @@ public final class PunishmentManager implements PunishmentRegistry, ReloadObserv
     ) {
 
         this.events = events;
+        this.kicks = new KickDispatcher(server, scheduler, events, logger);
         this.logger = logger;
         this.server = server;
         this.scheduler = scheduler;
@@ -235,6 +238,7 @@ public final class PunishmentManager implements PunishmentRegistry, ReloadObserv
             case ALERT -> BuiltinChannelRegistry.ALERTS.publish(check.report(args.isEmpty() ? "VL " + level : args));
             case LOG -> logger.info("[Punishment] {} reached VL {} on {}", check.player().name(), level, check.name());
             case RESET_VL -> check.resetViolations();
+            case KICK -> this.kicks.request(check.player().platform(), args);
             case CONSOLE -> {
                 if (!args.isEmpty()) {
                     scheduler.schedule(() -> server.dispatchConsoleCommand(args), TickSchedule.instant());

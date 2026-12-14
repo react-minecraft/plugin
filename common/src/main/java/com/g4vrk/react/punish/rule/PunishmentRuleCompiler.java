@@ -100,6 +100,7 @@ public final class PunishmentRuleCompiler {
         ALERT,
         LOG,
         RESET_VL,
+        KICK,
         CONSOLE
 
     }
@@ -253,6 +254,7 @@ public final class PunishmentRuleCompiler {
             case "alert" -> SpecialKind.ALERT;
             case "log" -> SpecialKind.LOG;
             case "reset-vl", "reset" -> SpecialKind.RESET_VL;
+            case "kick" -> SpecialKind.KICK;
             case "console", "cmd" -> SpecialKind.CONSOLE;
             default -> SpecialKind.NONE;
         };

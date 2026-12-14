@@ -1,31 +1,29 @@
+# ── React  /  Violation rules ───────────────────────────────────
 #
-# React - AI-Powered Anti-Cheat
+#   /react reload           apply changes
+#   /react test alert       preview an alert without a kick or a VL change
 #
-# Plugin source code: https://github.com/react-minecraft/plugin
-# (The AI model is not included in this project)
+#   [kick] reason           disconnect the player. Punish adds a random scene
+#   [console] command       dispatch directly from the console without a scene
+#   [alert] text            notify staff with alerts enabled
+#   [log]                   log the threshold crossing
+#   [reset-vl]              reset the violation level
 #
+#   Placeholders   <player>  name    <check>  check    <vl>  level
+#   Actions from actions.yml also work here.
 
-# Lines: [console], [alert], [log], [reset-vl] and every action of actions.yml.
-# PlaceholderResolver: <player>, <check>, <vl>
 punishments:
   aim:
+    checks: ["aim-ai"]
 
-    # Checks to which this punishment applies
-    checks:
-      - "aim-ai"
-
-    # Run once when VL reaches N
+    # at fires once when a specific level is crossed.
     at: {}
 
-    # Run at N VL, then every M VL ("M" alone: every M VL)
+    # First kick at 10 VL, then every 8 levels (18, 26, 34…).
+    # For observation only, replace the entire every block with every: {}.
     every:
       "10;8":
+        - "[kick] [React] Suspicious combat movement · <check>"
 
-        # Execute a command as the console
-        - "[console] kick <player> [React] Heuristic violations (Aim-AI)"
-
-        # Reset the player's VL
-        #- "[reset-vl]"
-
-# Не меняйте / Do not change
-config-version: 3
+# Do not change the configuration version.
+config-version: 4

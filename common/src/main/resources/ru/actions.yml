@@ -23,7 +23,9 @@ alerts:
   # Действия для каждого оповещения. <player> - игрок, <check> - проверка,
   # <violations> или <vl> - нарушения, <details> - подробности от проверки
   alert:
-    - "[msg] <b><gradient:#eb2544:#ff3655>⚡ ʀᴇᴀᴄᴛ</gradient></b> <gray>»</gray> <color:#eb2544><player></color><gray>:</gray> <white><check></white> <dark_gray>x<vl></dark_gray> <details>"
+    # Ник открывает историю. Кнопка ▶ открывает сохранённый бой при установленном Menu.
+    # Если вы переименовали команду Menu, измените ссылку здесь.
+    - "[msg] <#FF5368>⚡ <click:run_command:'/react history <player>'><hover:show_text:'История игрока'><white><player></white></hover></click> <dark_gray>· <gray><check> <#FF7385>×<vl> <details> <click:run_command:'/react menu flagged <player>'><hover:show_text:'Повтор по сигналу · Menu'><#61E2C2>▶</hover></click>"
 
   # Действия при включении оповещений
   on-enable:
@@ -47,7 +49,7 @@ monitor:
 
   # Действия для каждого анализа, плейсхолдеры как у alerts.alert
   message:
-    - "[msg] <b><gradient:#747474:#6C6C6C>⚡ ᴍᴏɴɪᴛᴏʀ</gradient></b> <dark_gray>»</dark_gray> <color:#747474><player></color><dark_gray>:</dark_gray> <gray><check></gray> <dark_gray>x<vl></dark_gray> <details>"
+    - "[msg] <#93A4B8>◉ <click:run_command:'/react history <player>'><hover:show_text:'История игрока'><white><player></white></hover></click> <dark_gray>· <gray><check> <#A7B6C8>×<vl> <details>"
 
   # Действия при включении мониторинга
   on-enable:

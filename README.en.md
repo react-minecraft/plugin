@@ -115,7 +115,15 @@ The RCP keeps its own settings in `plugins/React/.rcp/react-inference-rcp/`.
 
 ---
 
+## First run
+
+Run `/react link`, enable `/react alerts` and try `/react test alert`. This preview changes neither VL nor history. In a fresh `actions.yml`, the name in an alert opens player history. The ▶ link opens a flagged replay in Menu. Update the link if you rename the Menu command. Watching a replay requires the menu permission and `react.menu.replay`.
+
+The first download of missing official addons respects the channel and version pin from `update/addons/<name>.yml`. API 2 addon defaults follow signed nightly builds (`prerelease`). The core follows releases by default. Third-party repositories use releases for the first installation.
+
 ## Rule-based kicks
+
+**Inventory loss.** The default Punish addon profile drops the entire inventory on kicks and bans. To keep items, set `settings.stack-drop.types: []` in `addons/punish-addon/main-config.yml`. To show copies on automatic kicks, set `settings.rule-kick.inventory: visual`.
 
 In `punishments.yml`, `[kick] <reason>` disconnects the player who triggered the rule. The default Aim-AI threshold is 10 VL and repeats every 8 VL. Set both `at: {}` and `every: {}` to empty maps for alerts only.
 

@@ -18,6 +18,7 @@ import org.spongepowered.configurate.yaml.YamlConfigurationLoader;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 
 /**
  * Loads update settings and migrates the bundled RCP's legacy update options.
@@ -104,6 +105,23 @@ public final class UpdateConfiguration {
         final Path directory = folder.resolve("rcp");
         final boolean legacy = Files.notExists(directory.resolve("react-inference-rcp.yml")) && Files.isRegularFile(directory.resolve("React.yml"));
         return component(ExtensionKind.RCP, legacy ? "React" : "react-inference-rcp", "rcp-update");
+
+    }
+
+    /**
+     * Resolves the first download of the official addons using the same channel and pin as
+     * subsequent updates. Other repositories retain the release-only installation contract.
+     */
+    public @NotNull ComponentUpdateConfig initialAddon(
+            final @NotNull String repository
+    ) {
+
+        return switch (repository.toLowerCase(Locale.ROOT)) {
+            case "react-minecraft/hologram-addon" -> component(ExtensionKind.ADDON, "hologram-addon");
+            case "react-minecraft/menu-addon" -> component(ExtensionKind.ADDON, "menu-addon");
+            case "react-minecraft/punish-addon" -> component(ExtensionKind.ADDON, "punish-addon");
+            default -> new ComponentUpdateConfig(true, UpdateChannel.RELEASE, "");
+        };
 
     }
 

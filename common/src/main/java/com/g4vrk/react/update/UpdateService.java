@@ -373,12 +373,13 @@ public final class UpdateService implements StagedUpdateRegistry, AutoCloseable 
                 continue;
             }
             if (!UpdateTargetScanner.installed(present, entry.getKey(), addon.repository())) {
+                final ComponentUpdateConfig component = configuration.initialAddon(addon.repository());
                 install(
                         "addon " + entry.getKey(),
                         addon.repository(),
                         UpdateTargetScanner.repositoryPrefix(addon.repository()),
-                        UpdateChannel.RELEASE,
-                        null,
+                        component.effectiveChannel(),
+                        component.pinned(),
                         ExtensionKind.ADDON.jars(dataFolder)
                 );
             }

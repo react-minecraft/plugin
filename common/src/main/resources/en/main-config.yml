@@ -1,25 +1,30 @@
+# ── React  /  Server setup ──────────────────────────────────────
+#
+#   1   /react link                 connect this server to your account
+#   2   /react alerts               receive combat alerts
+#   3   /react test alert           preview an alert with no sanction
+#   4   /react menu                 open the moderation queue
+#
+#   checks/aim-ai.yml               threshold and VL decay
+#   actions.yml                     messages, history and replay links
+#   punishments.yml                 kick rules and other actions
+#   addons/punish-addon/            animations, random pools and item drops
+#   update/addons/                  addon channels and versions
+#
+#   Use /react reload to apply edits. Missing addons install on startup.
 
-#
-# React - AI-Powered Anti-Cheat
-#
-# Plugin source code: https://github.com/react-minecraft/plugin
-# (The AI model is not included in this project)
-#
-
-# Player settings
 player:
-
-  # Check Bedrock players?
+  # Leave this off unless your model supports Bedrock.
   check-bedrock-players: false
 
-  # PvP activity settings
   combat:
-    # Number of seconds to analyze rotations after a hit
+    # Analyze rotations for two seconds after the last hit.
     time: 2s
 
-# External addons. Each one is downloaded from its GitHub releases on start when
-# download-next-start is true and its jar is not in addons/ yet.
-# Updates of installed addons are set in update/addons/<name>.yml
+# ── Official addons ─────────────────────────────────────────────
+# Only missing JARs are downloaded. Signature and API compatibility are verified.
+# The first download follows the channel and pin from update/addons.
+# Setting download-next-start to false leaves any installed JAR in place.
 external-addons:
   hologram:
     repository: react-minecraft/hologram-addon
@@ -31,5 +36,5 @@ external-addons:
     repository: react-minecraft/punish-addon
     download-next-start: true
 
-# Не меняйте / Do not change
+# Do not change the configuration version.
 config-version: 5

@@ -16,6 +16,24 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 final class UpdateConfigurationTest {
 
     @Test
+    void firstDownloadFollowsOfficialAddonSettingsAndLeavesOtherRepositoriesOnStable(
+            @TempDir final Path directory
+    ) throws Exception {
+
+        final Path updates = directory.resolve("update");
+        final UpdateConfiguration configuration = new UpdateConfiguration(directory, updates, "ru", NOPLogger.NOP_LOGGER);
+        assertEquals(UpdateChannel.PRERELEASE, configuration.initialAddon("react-minecraft/punish-addon").effectiveChannel());
+        assertEquals(UpdateChannel.PRERELEASE, configuration.initialAddon("react-minecraft/menu-addon").effectiveChannel());
+        assertEquals(UpdateChannel.RELEASE, configuration.initialAddon("custom/menu-addon").effectiveChannel());
+        java.nio.file.Files.writeString(updates.resolve("addons/punish-addon.yml"),
+                "enabled: true\nchannel: release\npinned-version: '2.0.0'\nconfig-version: 1\n");
+        final ComponentUpdateConfig pinned = configuration.initialAddon("react-minecraft/punish-addon");
+        assertEquals(UpdateChannel.RELEASE, pinned.effectiveChannel());
+        assertEquals("2.0.0", pinned.pinned());
+
+    }
+
+    @Test
     void usesStableForPluginAndNightlyForExtensions(@TempDir final Path directory) {
 
         final UpdateConfiguration configuration = new UpdateConfiguration(

@@ -107,6 +107,39 @@ final class PreparedTextTest {
     }
 
     @Test
+    void cachesClickableReportLabelsAndNeverParsesPlayerNamesAsCommands() {
+
+        final AtomicInteger parses = new AtomicInteger();
+        final MiniMessage mini = MiniMessage.miniMessage();
+        final PreparedText prepared = new PreparedText(raw -> {
+            parses.incrementAndGet();
+            return mini.deserialize(raw);
+        });
+        final String template = "<click:run_command:'/react history " + PreparedText.PLAYER + "'><red>"
+                + PreparedText.PLAYER + "</red></click> <click:run_command:'/react menu flagged "
+                + PreparedText.PLAYER + "'><aqua>▶</aqua></click>";
+        try {
+            for (final String name : new String[]{"Orion", "Lumen", ".Steve"}) {
+                PreparedText.values(name, "Aim", "1", "");
+                final Component line = prepared.render(template);
+                assertEquals(name + " ▶", plain(line));
+                assertEquals("/react history " + name, line.children().get(0).clickEvent().value());
+                assertEquals("/react menu flagged " + name, line.children().get(2).clickEvent().value());
+                assertSame(line, prepared.render(template));
+            }
+            PreparedText.values("Foo Bar", "Aim", "1", "");
+            final Component invalid = prepared.render(template);
+            assertEquals("Foo Bar ▶", plain(invalid));
+            assertTrue(invalid.children().stream().allMatch(child -> child.clickEvent() == null));
+            assertTrue(prepared.isCompiled(template));
+            assertEquals(1, parses.get());
+        } finally {
+            PreparedText.clear();
+        }
+
+    }
+
+    @Test
     void playerValuesNeverBecomeFormatting() {
 
         final MiniMessage mini = MiniMessage.miniMessage();

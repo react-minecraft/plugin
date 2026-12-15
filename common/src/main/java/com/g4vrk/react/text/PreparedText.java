@@ -2,6 +2,7 @@ package com.g4vrk.react.text;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.Style;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -192,6 +193,16 @@ public final class PreparedText {
             final int @NotNull [] found
     ) {
 
+        final String command = ReportCommand.read(component.clickEvent());
+        if (command != null && command.contains(PLAYER)) {
+            final List<Part> label = new ArrayList<>();
+            found[SLOT_PLAYER] += count(command, PLAYER);
+            if (!flatten(component.clickEvent(null), inherited, label, found)) {
+                return false;
+            }
+            out.add(new CommandPart(command, coalesce(label).toArray(Part[]::new)));
+            return true;
+        }
         if (!containsOpen(component)) {
             final Component styled = inherited.isEmpty()
                     ? component
@@ -325,6 +336,10 @@ public final class PreparedText {
             final @NotNull Component component
     ) {
 
+        final String command = ReportCommand.read(component.clickEvent());
+        if (command != null && command.indexOf(OPEN) >= 0) {
+            return true;
+        }
         if (component instanceof final TextComponent text && text.content().indexOf(OPEN) >= 0) {
             return true;
         }
@@ -378,6 +393,53 @@ public final class PreparedText {
                 @NotNull ReportContext context,
                 @NotNull Function<String, Component> parser
         );
+
+    }
+
+    /**
+     * Substitutes only the player argument into a pre-parsed link. Runtime names never
+     * re-enter the markup parser or add command arguments.
+     */
+    private record CommandPart(
+            @NotNull String command,
+            @NotNull Part @NotNull [] label
+    ) implements Part {
+
+        @Override
+        public void append(
+                final @NotNull TextComponent.Builder builder,
+                final @NotNull ReportContext context,
+                final @NotNull Function<String, Component> parser
+        ) {
+
+            final TextComponent.Builder link = Component.text();
+            final String name = context.values()[SLOT_PLAYER];
+            if (validName(name)) {
+                link.clickEvent(ClickEvent.runCommand(this.command.replace(PLAYER, name)));
+            }
+            for (final Part part : this.label) {
+                part.append(link, context, parser);
+            }
+            builder.append(link.build());
+
+        }
+
+        private static boolean validName(
+                final @NotNull String name
+        ) {
+
+            if (name.isEmpty() || name.length() > 64) {
+                return false;
+            }
+            for (int i = 0; i < name.length(); i++) {
+                final char ch = name.charAt(i);
+                if (!Character.isLetterOrDigit(ch) && ch != '_' && ch != '.' && ch != '-') {
+                    return false;
+                }
+            }
+            return true;
+
+        }
 
     }
 

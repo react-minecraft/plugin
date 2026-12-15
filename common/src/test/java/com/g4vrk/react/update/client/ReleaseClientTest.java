@@ -84,6 +84,18 @@ class ReleaseClientTest {
     }
 
     @Test
+    void identifiesTheBaseReleaseOfARunningNightlyWithoutBlockingNewerReleases() {
+
+        assertTrue(ReleaseClient.isNightlyBaseRelease("2.0.8-a7964cb", "2.0.8"));
+        assertTrue(ReleaseClient.isNightlyBaseRelease("2.0.8-0123456789abcdef", "2.0.8"));
+        assertFalse(ReleaseClient.isNightlyBaseRelease("2.0.8-a7964cb", "2.0.9"));
+        assertFalse(ReleaseClient.isNightlyBaseRelease("2.0.8-a7964cb", "2.0.8-7654321"));
+        assertFalse(ReleaseClient.isNightlyBaseRelease("2.0.8", "2.0.8"));
+        assertFalse(ReleaseClient.isNightlyBaseRelease("2.0.8-local", "2.0.8"));
+
+    }
+
+    @Test
     void releaseDowngradeRejectsStrictlyLowerNumericReleasesOnly() {
 
         assertTrue(ReleaseClient.isReleaseDowngrade("2.1.0", "2.0.0"));

@@ -119,7 +119,7 @@ The RCP keeps its own settings in `plugins/React/.rcp/react-inference-rcp/`.
 
 Run `/react link`, enable `/react alerts` and try `/react test alert`. This preview changes neither VL nor history. In a fresh `actions.yml`, the name in an alert opens player history. The ▶ link opens a flagged replay in Menu. Update the link if you rename the Menu command. Watching a replay requires the menu permission and `react.menu.replay`.
 
-The first download of missing official addons respects the channel and version pin from `update/addons/<name>.yml`. API 2 addon defaults follow signed nightly builds (`prerelease`). The core follows releases by default. Third-party repositories use releases for the first installation.
+The first download of missing official addons respects the channel and version pin from `update/addons/<name>.yml`. API 2 addon defaults follow signed nightly builds (`prerelease`). The core follows releases by default. Third-party repositories use releases for the first installation. Without a pin, the updater keeps a nightly instead of reinstalling its same-number base release. Newer releases still install.
 
 ## Rule-based kicks
 

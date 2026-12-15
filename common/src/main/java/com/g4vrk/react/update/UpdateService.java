@@ -499,6 +499,13 @@ public final class UpdateService implements StagedUpdateRegistry, AutoCloseable 
             final ReleaseClient.Release release = client.release(component.repository(), channel, componentSettings.pinned());
             final Instant now = Instant.now();
             final String candidateVersion = release.checksums().version();
+            if (component.extension() == null && channel == UpdateChannel.RELEASE
+                    && componentSettings.pinned() == null && !release.revokedFallback() && candidateVersion != null
+                    && ReleaseClient.isNightlyBaseRelease(component.version(), candidateVersion)) {
+                statuses.put(key(component.repository()), new UpdateState(release.version(), channel, now, "up to date"));
+                discard(component);
+                return false;
+            }
             if (componentSettings.pinned() == null
                     && !release.revokedFallback()
                     && candidateVersion != null

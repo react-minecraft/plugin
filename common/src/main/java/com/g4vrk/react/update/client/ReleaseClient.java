@@ -171,6 +171,20 @@ public final class ReleaseClient {
     }
 
     /**
+     * A nightly is built on top of its numbered release. Replacing it with that
+     * release can leave a migrated configuration unreadable on the next boot.
+     */
+    public static boolean isNightlyBaseRelease(
+            final @NotNull String running,
+            final @NotNull String candidate
+    ) {
+
+        final Matcher version = BUILD_VERSION.matcher(running);
+        return version.matches() && version.end(1) < running.length() && version.group(1).equals(candidate);
+
+    }
+
+    /**
      * Compares the numeric versions of releases and Git-commit-suffixed nightlies.
      * Other development versions are ignored.
      */

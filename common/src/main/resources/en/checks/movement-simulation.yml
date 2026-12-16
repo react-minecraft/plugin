@@ -1,0 +1,5 @@
+# Local movement diagnostics. Observations do not affect VL.
+debug:
+  - "[bar] <gray><check> <dark_gray>»</dark_gray> <white><player></white> <gray><details>"
+
+config-version: 1

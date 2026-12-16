@@ -5,6 +5,8 @@ import com.g4vrk.react.React;
 import com.g4vrk.react.api.ReloadObserver;
 import com.g4vrk.react.check.Check;
 import com.g4vrk.react.check.impl.aim.AimAI;
+import com.g4vrk.react.check.impl.movement.MovementSimulation;
+import com.g4vrk.react.check.impl.movement.MovementTimer;
 import com.g4vrk.react.player.TrackedPlayerImpl;
 import com.google.common.collect.ClassToInstanceMap;
 import com.google.common.collect.ImmutableClassToInstanceMap;
@@ -28,6 +30,8 @@ public final class CheckManager {
 
         this.checks = new ImmutableClassToInstanceMap.Builder<Check>()
                 .put(AimAI.class, new AimAI(player))
+                .put(MovementTimer.class, new MovementTimer(player))
+                .put(MovementSimulation.class, new MovementSimulation(player))
                 .build();
 
         this.checksValues = List.copyOf(this.checks.values());

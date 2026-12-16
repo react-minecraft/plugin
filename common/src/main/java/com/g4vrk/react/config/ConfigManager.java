@@ -7,6 +7,7 @@ import com.g4vrk.react.config.model.AimAIConfig;
 import com.g4vrk.react.config.model.CheckConfig;
 import com.g4vrk.react.config.model.HistoryConfig;
 import com.g4vrk.react.config.model.MainConfig;
+import com.g4vrk.react.config.model.MovementConfig;
 import com.g4vrk.react.storage.config.DatabaseType;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
@@ -33,6 +34,8 @@ public final class ConfigManager {
     private final ConfigFile<ConfigurationNode> punishmentsFile;
     private final ConfigFile<ConfigurationNode> databaseFile;
     private final ConfigFile<AimAIConfig> aimAIFile;
+    private final ConfigFile<MovementConfig> movementTimerFile;
+    private final ConfigFile<MovementConfig> movementSimulationFile;
 
     private volatile MainConfig main;
     private volatile ActionsConfig actions;
@@ -59,6 +62,8 @@ public final class ConfigManager {
                 .migrations(ReactConfigMigration.punishments()).build();
         this.databaseFile = file(ConfigurationNode.class, "database.yml").build();
         this.aimAIFile = file(AimAIConfig.class, "checks/aim-ai.yml").migrations(ReactConfigMigration.aimAi()).build();
+        this.movementTimerFile = file(MovementConfig.class, "checks/movement-timer.yml").build();
+        this.movementSimulationFile = file(MovementConfig.class, "checks/movement-simulation.yml").build();
 
     }
 
@@ -87,6 +92,8 @@ public final class ConfigManager {
         final String typeFile = "database/" + DatabaseType.parse(database.node("type").getString("sqlite")).configName();
         final ConfigurationNode databaseType = EnvironmentConfig.node(file(ConfigurationNode.class, typeFile).build(), "database-driver");
         final AimAIConfig aimAI = EnvironmentConfig.load(aimAIFile, AimAIConfig.class, "aim-ai");
+        final MovementConfig timer = EnvironmentConfig.load(movementTimerFile, MovementConfig.class, "movement-timer");
+        final MovementConfig simulation = EnvironmentConfig.load(movementSimulationFile, MovementConfig.class, "movement-simulation");
 
         this.main = main;
         this.actions = actions;
@@ -94,7 +101,7 @@ public final class ConfigManager {
         this.punishments = punishments;
         this.database = database;
         this.databaseType = databaseType;
-        this.checks = Map.of("aim-ai", aimAI);
+        this.checks = Map.of("aim-ai", aimAI, "movement-timer", timer, "movement-simulation", simulation);
 
     }
 

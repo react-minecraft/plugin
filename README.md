@@ -100,11 +100,14 @@ set "react.api.token=<локальный токен>"
 
 Свои настройки RCP хранит в `plugins/React/.rcp/react-inference-rcp/`.
 
-| Модель | Вес запроса | Запросов за 1 кредит |
-|---|---:|---:|
-| React Neuron 2.0 | ×1 | 100 000 |
-| React Layer 2.0 | ×2 | 50 000 |
-| React Mind 1.0 `Preview` | ×4 | 25 000 |
+| Модель | ID | Старый ID | Вес запроса | Запросов за 1 кредит |
+|---|---|---|---:|---:|
+| React Neuron 2.0 | `neuron` | `flower/baseline` | ×1 | 100 000 |
+| React Layer 2.0 | `layer` | `flower/ultra` | ×2 | 50 000 |
+| React Mind 1.0 `Preview` | `mind` | `vector/preview` | ×4 | 25 000 |
+
+История распознаёт оба варианта ID. Старые записи сохраняются без изменений.
+В [React RCP](https://github.com/react-minecraft/rcp#настройки) можно ограничить выбор одной доступной моделью через `model-id` в `plugins/React/.rcp/react-inference-rcp/config.yml`.
 
 Доступ к React Mind 1.0 предоставляется по заявке. Проверить доступные модели можно командой `/react link check`.
 

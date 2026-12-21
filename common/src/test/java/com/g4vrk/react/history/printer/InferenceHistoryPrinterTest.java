@@ -23,6 +23,15 @@ final class InferenceHistoryPrinterTest {
     }
 
     @Test
+    void resolvesCanonicalIdsAndHistoricalAliasesIdentically() {
+
+        assertEquals(InferenceHistoryPrinter.formatModel("flower/baseline"), InferenceHistoryPrinter.formatModel("neuron"));
+        assertEquals(InferenceHistoryPrinter.formatModel("flower/ultra"), InferenceHistoryPrinter.formatModel("layer"));
+        assertEquals(InferenceHistoryPrinter.formatModel("vector/preview"), InferenceHistoryPrinter.formatModel("mind"));
+
+    }
+
+    @Test
     void preservesUnknownModelsAsPlainText() {
 
         assertEquals("unknown", InferenceHistoryPrinter.formatModel(null));

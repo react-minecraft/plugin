@@ -169,9 +169,9 @@ public final class InferenceHistoryPrinter implements ReloadObserver<HistoryConf
             return "unknown";
         }
         return switch (modelId) {
-            case "flower/baseline" -> "React Neuron 2.0 (×1)";
-            case "flower/ultra" -> "React Layer 2.0 (×2)";
-            case "vector/preview" -> "React Mind 1.0 (×4) <gold>[Preview]</gold>";
+            case "neuron", "flower/baseline" -> "React Neuron 2.0 (×1)";
+            case "layer", "flower/ultra" -> "React Layer 2.0 (×2)";
+            case "mind", "vector/preview" -> "React Mind 1.0 (×4) <gold>[Preview]</gold>";
             default -> escape(modelId);
         };
 

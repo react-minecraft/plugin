@@ -21,6 +21,9 @@ dependencies {
 
     compileOnly(libs.schedula.folia)
 
+    testImplementation(libs.folia.api)
+    testImplementation(libs.schedula.folia)
+
 }
 
 java {

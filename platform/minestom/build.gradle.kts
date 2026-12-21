@@ -23,6 +23,9 @@ dependencies {
     compileOnly(libs.adventure.api)
     compileOnly(libs.slf4j.api)
     compileOnly(libs.jetbrains.annotations)
+
+    testImplementation(libs.minestom)
+    testImplementation(libs.slf4j.api)
 }
 
 java {

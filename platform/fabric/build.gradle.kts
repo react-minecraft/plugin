@@ -70,6 +70,10 @@ tasks.named<ProcessResources>("processResources") {
     expandFabricMetadata(reactVersion)
 }
 
+tasks.named<Test>("test") {
+    systemProperty("react.fabric.adventurePlatform", libs.versions.fabric.adventure.platform.get())
+}
+
 tasks.named<Jar>("jar") {
     enabled = false
 }

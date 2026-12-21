@@ -9,7 +9,7 @@ import org.jetbrains.annotations.Nullable;
  * What a model concluded about one window of a player's aim.
  *
  * @param modelId     stable model id, for example {@code flower/baseline}
- * @param displayName the name players and staff see, for example {@code Flower Baseline}
+ * @param displayName the name players and staff see, for example {@code React Neuron 2.0}
  * @param probability probability of cheating, from 0 to 1
  * @param threshold   probability from 0 to 1 at which the player is flagged; {@link Double#NaN} leaves
  *                    the decision to the alert threshold of the plugin's check config

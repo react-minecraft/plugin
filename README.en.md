@@ -99,6 +99,14 @@ Configure `enabled`, `channel` (`release` or `prerelease`) and `pinned-version` 
 
 The RCP keeps its own settings in `plugins/React/.rcp/react-inference-rcp/`.
 
+| Model | Request weight | Requests per credit |
+|---|---:|---:|
+| React Neuron 2.0 | ×1 | 100,000 |
+| React Layer 2.0 | ×2 | 50,000 |
+| React Mind 1.0 `Preview` | ×4 | 25,000 |
+
+React Mind 1.0 is available by request. Run `/react link check` to see which models you can use.
+
 | Command              | Description                                                        |
 |----------------------|--------------------------------------------------------------------|
 | `/react rcps`        | Every RCP: version, `api-version`, channel, time of the last check |

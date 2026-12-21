@@ -56,7 +56,11 @@ public final class InferenceHistoryPrinter implements ReloadObserver<HistoryConf
 
     }
 
-    public void print(final @NotNull Audience receiver, final @NotNull TrackedPlayerImpl player, final int requested) {
+    public void print(
+            final @NotNull Audience receiver,
+            final @NotNull TrackedPlayerImpl player,
+            final int requested
+    ) {
 
         final HistoryConfig.Format format = this.format;
         final int perPage = Math.max(1, format.printEntries());
@@ -124,13 +128,16 @@ public final class InferenceHistoryPrinter implements ReloadObserver<HistoryConf
                             }
 
                             @Override
-                            public String map(final @NotNull String name, final @NotNull String args) {
+                            public String map(
+                                    final @NotNull String name,
+                                    final @NotNull String args
+                            ) {
 
                                 return switch (name) {
                                     case "probability" -> ProbabilityColor.miniMessage(entry.probability());
                                     case "probability-plain" -> ProbabilityFormatter.format(entry.probability());
                                     case "check" -> escape(entry.check().name());
-                                    case "model" -> entry.modelId() == null ? "unknown" : escape(entry.modelId());
+                                    case "model" -> formatModel(entry.modelId());
                                     case "version" -> entry.runId() == null ? "unknown" : escape(entry.runId());
                                     case "threshold" -> entry.threshold() == null
                                             ? "unknown" : ProbabilityFormatter.format(entry.threshold());
@@ -151,6 +158,22 @@ public final class InferenceHistoryPrinter implements ReloadObserver<HistoryConf
         }
 
         this.send(receiver, format.footer(), common, previous, next);
+
+    }
+
+    static @NotNull String formatModel(
+            final @Nullable String modelId
+    ) {
+
+        if (modelId == null) {
+            return "unknown";
+        }
+        return switch (modelId) {
+            case "flower/baseline" -> "React Neuron 2.0 (×1)";
+            case "flower/ultra" -> "React Layer 2.0 (×2)";
+            case "vector/preview" -> "React Mind 1.0 (×4) <gold>[Preview]</gold>";
+            default -> escape(modelId);
+        };
 
     }
 

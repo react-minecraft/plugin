@@ -31,10 +31,10 @@ class InferenceResultTest {
     }
 
     @Test
-    void acceptsOptionalRunIdentifierAndKeepsLegacyConstructor() {
+    void acceptsOptionalRunIdentifierAndOffersShortConstructor() {
 
-        assertEquals("run-42", new InferenceResult("model", "Model", 0.5D, 0.7D, true, "run-42").runId());
-        assertEquals(null, new InferenceResult("model", "Model", 0.5D, 0.7D, true).runId());
+        assertEquals("run-42", new InferenceResult("model", "Model", 0.5D, 0.7D, "run-42").runId());
+        assertEquals(null, new InferenceResult("model", "Model", 0.5D, 0.7D).runId());
 
     }
 
@@ -42,17 +42,17 @@ class InferenceResultTest {
     void rejectsInvalidRunIdentifiers() {
 
         assertThrows(IllegalArgumentException.class,
-                () -> new InferenceResult("model", "Model", 0.5D, 0.7D, true, " "));
+                () -> new InferenceResult("model", "Model", 0.5D, 0.7D, " "));
         assertThrows(IllegalArgumentException.class,
-                () -> new InferenceResult("model", "Model", 0.5D, 0.7D, true, "run\n42"));
+                () -> new InferenceResult("model", "Model", 0.5D, 0.7D, "run\n42"));
         assertThrows(IllegalArgumentException.class,
-                () -> new InferenceResult("model", "Model", 0.5D, 0.7D, true, "x".repeat(1025)));
+                () -> new InferenceResult("model", "Model", 0.5D, 0.7D, "x".repeat(1025)));
 
     }
 
     private static InferenceResult result(final double threshold) {
 
-        return new InferenceResult("model", "Model", 0.5D, threshold, true);
+        return new InferenceResult("model", "Model", 0.5D, threshold);
 
     }
 

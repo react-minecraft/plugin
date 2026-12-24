@@ -30,23 +30,23 @@ final class APIValueContractsTest {
     @Test
     void inferenceResultRejectsOutOfRangeOrMalformedInputs() {
 
-        assertThrows(NullPointerException.class, () -> new InferenceResult(null, "Name", 0.5D, 0.8D, true));
-        assertThrows(NullPointerException.class, () -> new InferenceResult("m/1", null, 0.5D, 0.8D, true));
+        assertThrows(NullPointerException.class, () -> new InferenceResult(null, "Name", 0.5D, 0.8D));
+        assertThrows(NullPointerException.class, () -> new InferenceResult("m/1", null, 0.5D, 0.8D));
 
-        assertThrows(IllegalArgumentException.class, () -> new InferenceResult("m/1", "M", -0.01D, 0.5D, true));
-        assertThrows(IllegalArgumentException.class, () -> new InferenceResult("m/1", "M", 1.01D, 0.5D, true));
-        assertThrows(IllegalArgumentException.class, () -> new InferenceResult("m/1", "M", Double.NaN, 0.5D, true));
-        assertThrows(IllegalArgumentException.class, () -> new InferenceResult("m/1", "M", Double.POSITIVE_INFINITY, 0.5D, true));
+        assertThrows(IllegalArgumentException.class, () -> new InferenceResult("m/1", "M", -0.01D, 0.5D));
+        assertThrows(IllegalArgumentException.class, () -> new InferenceResult("m/1", "M", 1.01D, 0.5D));
+        assertThrows(IllegalArgumentException.class, () -> new InferenceResult("m/1", "M", Double.NaN, 0.5D));
+        assertThrows(IllegalArgumentException.class, () -> new InferenceResult("m/1", "M", Double.POSITIVE_INFINITY, 0.5D));
 
-        assertThrows(IllegalArgumentException.class, () -> new InferenceResult("m/1", "M", 0.5D, -0.01D, true));
-        assertThrows(IllegalArgumentException.class, () -> new InferenceResult("m/1", "M", 0.5D, 1.01D, true));
-        assertThrows(IllegalArgumentException.class, () -> new InferenceResult("m/1", "M", 0.5D, Double.NEGATIVE_INFINITY, true));
+        assertThrows(IllegalArgumentException.class, () -> new InferenceResult("m/1", "M", 0.5D, -0.01D));
+        assertThrows(IllegalArgumentException.class, () -> new InferenceResult("m/1", "M", 0.5D, 1.01D));
+        assertThrows(IllegalArgumentException.class, () -> new InferenceResult("m/1", "M", 0.5D, Double.NEGATIVE_INFINITY));
 
-        assertThrows(IllegalArgumentException.class, () -> new InferenceResult("m/1", "M", 0.5D, 0.5D, true, "   "));
-        assertThrows(IllegalArgumentException.class, () -> new InferenceResult("m/1", "M", 0.5D, 0.5D, true, "a".repeat(1025)));
-        assertThrows(IllegalArgumentException.class, () -> new InferenceResult("m/1", "M", 0.5D, 0.5D, true, "bad\nrun"));
+        assertThrows(IllegalArgumentException.class, () -> new InferenceResult("m/1", "M", 0.5D, 0.5D, "   "));
+        assertThrows(IllegalArgumentException.class, () -> new InferenceResult("m/1", "M", 0.5D, 0.5D, "a".repeat(1025)));
+        assertThrows(IllegalArgumentException.class, () -> new InferenceResult("m/1", "M", 0.5D, 0.5D, "bad\nrun"));
 
-        final InferenceResult configThresholdFallback = new InferenceResult("m/1", "M", 0.0D, Double.NaN, false, "run-1");
+        final InferenceResult configThresholdFallback = new InferenceResult("m/1", "M", 0.0D, Double.NaN, "run-1");
         assertTrue(Double.isNaN(configThresholdFallback.threshold()));
         assertFalse(configThresholdFallback.hasThreshold());
 

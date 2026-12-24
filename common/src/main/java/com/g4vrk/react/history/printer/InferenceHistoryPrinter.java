@@ -22,7 +22,7 @@ import java.util.List;
  * {@code <avg-probability>} (colored) and {@code <avg-probability-plain>}, plus the clickable
  * {@code <prev>} and {@code <next>} that open the neighbour pages. Entry lines also know
  * {@code <probability>}, {@code <probability-plain>}, {@code <check>}, {@code <model>},
- * {@code <version>}, {@code <threshold>}, {@code <mode>}, {@code <vl-before>} and {@code <vl-after>}.</p>
+ * {@code <version>}, {@code <threshold>}, {@code <vl-before>} and {@code <vl-after>}.</p>
  */
 public final class InferenceHistoryPrinter implements ReloadObserver<HistoryConfig> {
 
@@ -121,7 +121,7 @@ public final class InferenceHistoryPrinter implements ReloadObserver<HistoryConf
 
                                 return common.has(name) || switch (name) {
                                     case "probability", "probability-plain", "check", "model", "version",
-                                            "threshold", "mode", "vl-before", "vl-after" -> true;
+                                            "threshold", "vl-before", "vl-after" -> true;
                                     default -> false;
                                 };
 
@@ -141,8 +141,6 @@ public final class InferenceHistoryPrinter implements ReloadObserver<HistoryConf
                                     case "version" -> entry.runId() == null ? "unknown" : escape(entry.runId());
                                     case "threshold" -> entry.threshold() == null
                                             ? "unknown" : ProbabilityFormatter.format(entry.threshold());
-                                    case "mode" -> entry.enforcement() == null
-                                            ? "unknown" : entry.enforcement() ? "enforce" : "observe";
                                     case "vl-before" -> formatViolations(entry.violationsBefore());
                                     case "vl-after" -> formatViolations(entry.violationsAfter());
                                     default -> common.map(name, args);

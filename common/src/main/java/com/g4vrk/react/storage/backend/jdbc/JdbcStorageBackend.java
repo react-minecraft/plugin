@@ -35,7 +35,7 @@ import static com.g4vrk.react.storage.constant.StorageConstant.VIOLATIONS_TABLE;
 public final class JdbcStorageBackend implements StorageBackend {
 
     private static final String LOAD_VIOLATIONS = "SELECT check_name, violations, updated_at FROM " + VIOLATIONS_TABLE + " WHERE player_uuid = ?";
-    private static final String LOAD_INFERENCE = "SELECT check_name, recorded_at, probability, model_id, run_id, decision_threshold, enforcement_enabled, violations_before, violations_after FROM " + INFERENCE_TABLE + " WHERE player_uuid = ? AND recorded_at >= ? ORDER BY recorded_at ASC";
+    private static final String LOAD_INFERENCE = "SELECT check_name, recorded_at, probability, model_id, run_id, decision_threshold, violations_before, violations_after FROM " + INFERENCE_TABLE + " WHERE player_uuid = ? AND recorded_at >= ? ORDER BY recorded_at ASC";
     private static final String LOAD_BYPASSES = "SELECT check_name, expires_at FROM " + BYPASS_TABLE + " WHERE player_uuid = ? AND expires_at > ?";
     private static final String DELETE_BYPASS = "DELETE FROM " + BYPASS_TABLE + " WHERE player_uuid = ? AND check_name = ?";
     private static final String DELETE_EXPIRED_BYPASSES = "DELETE FROM " + BYPASS_TABLE + " WHERE expires_at <= ?";
@@ -208,7 +208,6 @@ public final class JdbcStorageBackend implements StorageBackend {
                             result.getString("model_id"),
                             result.getString("run_id"),
                             nullableDouble(result, "decision_threshold"),
-                            nullableBoolean(result, "enforcement_enabled"),
                             nullableDouble(result, "violations_before"),
                             nullableDouble(result, "violations_after")
                     ));
@@ -264,9 +263,8 @@ public final class JdbcStorageBackend implements StorageBackend {
         statement.setString(6, value.modelId());
         statement.setString(7, value.runId());
         bindNullableDouble(statement, 8, value.threshold());
-        bindNullableBoolean(statement, 9, value.enforcement());
-        bindNullableDouble(statement, 10, value.violationsBefore());
-        bindNullableDouble(statement, 11, value.violationsAfter());
+        bindNullableDouble(statement, 9, value.violationsBefore());
+        bindNullableDouble(statement, 10, value.violationsAfter());
 
     }
 
@@ -276,16 +274,6 @@ public final class JdbcStorageBackend implements StorageBackend {
     ) throws SQLException {
 
         final double value = result.getDouble(column);
-        return result.wasNull() ? null : value;
-
-    }
-
-    private static @Nullable Boolean nullableBoolean(
-            final @NotNull ResultSet result,
-            final @NotNull String column
-    ) throws SQLException {
-
-        final boolean value = result.getBoolean(column);
         return result.wasNull() ? null : value;
 
     }
@@ -300,20 +288,6 @@ public final class JdbcStorageBackend implements StorageBackend {
             statement.setNull(index, Types.DOUBLE);
         } else {
             statement.setDouble(index, value);
-        }
-
-    }
-
-    private static void bindNullableBoolean(
-            final @NotNull PreparedStatement statement,
-            final int index,
-            final @Nullable Boolean value
-    ) throws SQLException {
-
-        if (value == null) {
-            statement.setNull(index, Types.BOOLEAN);
-        } else {
-            statement.setBoolean(index, value);
         }
 
     }

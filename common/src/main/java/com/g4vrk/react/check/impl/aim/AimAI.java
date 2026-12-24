@@ -119,7 +119,6 @@ public final class AimAI extends Check implements ReloadObserver<AimAIConfig> {
                 result.modelId(),
                 result.runId(),
                 threshold,
-                true,
                 violationsBefore,
                 violations()
         );

@@ -85,7 +85,6 @@ public final class TrackedPlayerImpl implements TrackedPlayer {
                                 entry.modelId(),
                                 entry.runId(),
                                 entry.threshold(),
-                                entry.enforcement(),
                                 entry.violationsBefore(),
                                 entry.violationsAfter()
                         )
@@ -486,7 +485,6 @@ public final class TrackedPlayerImpl implements TrackedPlayer {
                         stored.modelId(),
                         stored.runId(),
                         stored.threshold(),
-                        stored.enforcement(),
                         stored.violationsBefore(),
                         stored.violationsAfter()
                 ));

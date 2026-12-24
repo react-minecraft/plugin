@@ -13,7 +13,6 @@ import org.jetbrains.annotations.Nullable;
  * @param modelId     the stable model identifier, or {@code null} for older history
  * @param runId       the model version used for inference, when supplied
  * @param threshold   the model threshold, when supplied
- * @param enforcement whether the result affected the violation level, or {@code null} for older history
  * @param violationsBefore violation level before processing the result, when known
  * @param violationsAfter  violation level after processing the result, when known
  */
@@ -25,14 +24,13 @@ public record HistoryEntry(
         @Nullable String modelId,
         @Nullable String runId,
         @Nullable Double threshold,
-        @Nullable Boolean enforcement,
         @Nullable Double violationsBefore,
         @Nullable Double violationsAfter
 ) {
 
     public HistoryEntry(final long timestamp, final @NotNull String check, final double probability) {
 
-        this(timestamp, check, probability, null, null, null, null, null, null);
+        this(timestamp, check, probability, null, null, null, null, null);
 
     }
 

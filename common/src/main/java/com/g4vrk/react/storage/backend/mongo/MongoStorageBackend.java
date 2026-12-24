@@ -40,7 +40,6 @@ import static com.g4vrk.react.storage.constant.StorageConstant.FIELD_MODEL_ID;
 import static com.g4vrk.react.storage.constant.StorageConstant.FIELD_PLAYER_UUID;
 import static com.g4vrk.react.storage.constant.StorageConstant.FIELD_PROBABILITY;
 import static com.g4vrk.react.storage.constant.StorageConstant.FIELD_DECISION_THRESHOLD;
-import static com.g4vrk.react.storage.constant.StorageConstant.FIELD_ENFORCEMENT;
 import static com.g4vrk.react.storage.constant.StorageConstant.FIELD_RUN_ID;
 import static com.g4vrk.react.storage.constant.StorageConstant.FIELD_TIMESTAMP;
 import static com.g4vrk.react.storage.constant.StorageConstant.FIELD_UPDATED_AT;
@@ -116,7 +115,6 @@ public final class MongoStorageBackend implements StorageBackend {
                     document.getString(FIELD_MODEL_ID),
                     document.getString(FIELD_RUN_ID),
                     nullableNumber(document, FIELD_DECISION_THRESHOLD),
-                    document.getBoolean(FIELD_ENFORCEMENT),
                     nullableNumber(document, FIELD_VIOLATIONS_BEFORE),
                     nullableNumber(document, FIELD_VIOLATIONS_AFTER)
             ));
@@ -176,7 +174,6 @@ public final class MongoStorageBackend implements StorageBackend {
                         .append(FIELD_MODEL_ID, value.modelId())
                         .append(FIELD_RUN_ID, value.runId())
                         .append(FIELD_DECISION_THRESHOLD, value.threshold())
-                        .append(FIELD_ENFORCEMENT, value.enforcement())
                         .append(FIELD_VIOLATIONS_BEFORE, value.violationsBefore())
                         .append(FIELD_VIOLATIONS_AFTER, value.violationsAfter());
                 inferenceWrites.add(new ReplaceOneModel<>(eq(FIELD_ID, stored.id().toString()), document, upsert));

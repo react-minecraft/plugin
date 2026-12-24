@@ -28,8 +28,6 @@ public final class InferenceHistoryEntry {
 
     private final @Nullable Double threshold;
 
-    private final @Nullable Boolean enforcement;
-
     private final @Nullable Double violationsBefore;
 
     private final @Nullable Double violationsAfter;
@@ -41,7 +39,7 @@ public final class InferenceHistoryEntry {
             final double probability
     ) {
 
-        this(currentTimeMillis(), check, probability, null, null, null, null, null, null);
+        this(currentTimeMillis(), check, probability, null, null, null, null, null);
 
     }
 
@@ -51,7 +49,7 @@ public final class InferenceHistoryEntry {
             final double probability
     ) {
 
-        this(timestamp, check, probability, null, null, null, null, null, null);
+        this(timestamp, check, probability, null, null, null, null, null);
 
     }
 
@@ -61,12 +59,11 @@ public final class InferenceHistoryEntry {
             final @Nullable String modelId,
             final @Nullable String runId,
             final @Nullable Double threshold,
-            final @Nullable Boolean enforcement,
             final @Nullable Double violationsBefore,
             final @Nullable Double violationsAfter
     ) {
 
-        this(currentTimeMillis(), check, probability, modelId, runId, threshold, enforcement,
+        this(currentTimeMillis(), check, probability, modelId, runId, threshold,
                 violationsBefore, violationsAfter);
 
     }
@@ -78,7 +75,6 @@ public final class InferenceHistoryEntry {
             final @Nullable String modelId,
             final @Nullable String runId,
             final @Nullable Double threshold,
-            final @Nullable Boolean enforcement,
             final @Nullable Double violationsBefore,
             final @Nullable Double violationsAfter
     ) {
@@ -89,7 +85,6 @@ public final class InferenceHistoryEntry {
         this.modelId = modelId;
         this.runId = runId;
         this.threshold = threshold;
-        this.enforcement = enforcement;
         this.violationsBefore = violationsBefore;
         this.violationsAfter = violationsAfter;
 
@@ -113,7 +108,6 @@ public final class InferenceHistoryEntry {
                 this.modelId,
                 this.runId,
                 this.threshold,
-                this.enforcement,
                 this.violationsBefore,
                 this.violationsAfter
         );

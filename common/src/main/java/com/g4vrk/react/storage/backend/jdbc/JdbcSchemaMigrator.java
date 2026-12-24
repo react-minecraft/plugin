@@ -25,7 +25,6 @@ final class JdbcSchemaMigrator {
             "model_id VARCHAR(128)",
             "run_id VARCHAR(1024)",
             "decision_threshold DOUBLE",
-            "enforcement_enabled BOOLEAN",
             "violations_before DOUBLE",
             "violations_after DOUBLE"
     );

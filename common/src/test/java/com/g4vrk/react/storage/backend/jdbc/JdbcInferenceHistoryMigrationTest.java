@@ -21,7 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * Verifies that old inference rows survive the additive provenance migration.
+ * Verifies that old inference rows survive the additive provenance migration,
+ * including tables that still have the retired {@code enforcement_enabled} column.
  */
 class JdbcInferenceHistoryMigrationTest {
 
@@ -50,7 +51,7 @@ class JdbcInferenceHistoryMigrationTest {
         final UUID player = UUID.randomUUID();
         try (final Connection connection = DriverManager.getConnection(jdbcUrl);
              final Statement statement = connection.createStatement()) {
-            statement.execute("CREATE TABLE react_inference_scores (id VARCHAR(36) PRIMARY KEY, player_uuid VARCHAR(36) NOT NULL, check_name VARCHAR(64) NOT NULL, recorded_at BIGINT NOT NULL, probability REAL NOT NULL)");
+            statement.execute("CREATE TABLE react_inference_scores (id VARCHAR(36) PRIMARY KEY, player_uuid VARCHAR(36) NOT NULL, check_name VARCHAR(64) NOT NULL, recorded_at BIGINT NOT NULL, probability REAL NOT NULL, enforcement_enabled BOOLEAN)");
             try (final PreparedStatement insert = connection.prepareStatement(
                     "INSERT INTO react_inference_scores (id, player_uuid, check_name, recorded_at, probability) VALUES (?, ?, ?, ?, ?)")) {
                 insert.setString(1, UUID.randomUUID().toString());
@@ -66,7 +67,7 @@ class JdbcInferenceHistoryMigrationTest {
         try {
             backend.initialize();
             final StoredInference expected = new StoredInference(
-                    200L, "aim-ai", 0.9D, "flower/baseline", "run-42", 0.8D, false, 1.0D, 1.0D);
+                    200L, "aim-ai", 0.9D, "flower/baseline", "run-42", 0.8D, 1.0D, 1.0D);
             backend.writeBatch(List.of(new StorageMutation.Inference(player, UUID.randomUUID(), expected)));
 
             final List<StoredInference> history = backend.loadPlayer(player, 0L).inferenceHistory();
@@ -82,7 +83,6 @@ class JdbcInferenceHistoryMigrationTest {
             assertEquals(expected.modelId(), migrated.modelId());
             assertEquals(expected.runId(), migrated.runId());
             assertEquals(expected.threshold(), migrated.threshold());
-            assertEquals(expected.enforcement(), migrated.enforcement());
             assertEquals(expected.violationsBefore(), migrated.violationsBefore());
             assertEquals(expected.violationsAfter(), migrated.violationsAfter());
         } finally {

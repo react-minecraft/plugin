@@ -25,6 +25,11 @@ public final class ReactConfigMigration {
             "<click:run_command:'/react history \\{player} \\{page:(previous|next)}'>(.*?)</click>"
     );
 
+    /**
+     * The removed {@code <mode>} element together with its separator and label.
+     */
+    private static final Pattern HISTORY_MODE = Pattern.compile("(?:\\s*·)?\\s*(?:(?:mode|режим):?\\s*)?<mode>");
+
     private static final String[][] OFFICIAL_ADDONS = {
             {"hologram", "hologram-addon", "true"},
             {"menu", "menu-addon", "true"},
@@ -146,6 +151,7 @@ public final class ReactConfigMigration {
                     ));
                 })
                 .step(root -> addProvenanceLine(root.node("history", "inference", "format", "entry-format"), language))
+                .step(root -> BracePlaceholderResolver.rewrite(root, text -> HISTORY_MODE.matcher(text).replaceAll("")))
                 .build();
 
     }
@@ -185,7 +191,6 @@ public final class ReactConfigMigration {
         boolean hasModel = false;
         boolean hasVersion = false;
         boolean hasThreshold = false;
-        boolean hasMode = false;
         boolean hasViolationsBefore = false;
         boolean hasViolationsAfter = false;
         for (final ConfigurationNode line : entryFormat.childrenList()) {
@@ -193,17 +198,16 @@ public final class ReactConfigMigration {
             hasModel |= text.contains("<model>");
             hasVersion |= text.contains("<version>");
             hasThreshold |= text.contains("<threshold>");
-            hasMode |= text.contains("<mode>");
             hasViolationsBefore |= text.contains("<vl-before>");
             hasViolationsAfter |= text.contains("<vl-after>");
         }
-        if (hasModel && hasVersion && hasThreshold && hasMode && hasViolationsBefore && hasViolationsAfter) {
+        if (hasModel && hasVersion && hasThreshold && hasViolationsBefore && hasViolationsAfter) {
             return;
         }
 
         final String line = language.equalsIgnoreCase("ru")
-                ? " <dark_gray>[<model> | <version>] порог: <threshold> · режим: <mode> · VL <vl-before> → <vl-after></dark_gray>"
-                : " <dark_gray>[<model> | <version>] threshold: <threshold> · mode: <mode> · VL <vl-before> → <vl-after></dark_gray>";
+                ? " <dark_gray>[<model> | <version>] порог: <threshold> · VL <vl-before> → <vl-after></dark_gray>"
+                : " <dark_gray>[<model> | <version>] threshold: <threshold> · VL <vl-before> → <vl-after></dark_gray>";
         entryFormat.appendListNode().set(line);
 
     }

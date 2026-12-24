@@ -74,7 +74,8 @@ class ReactConfigsMigrationTest {
         assertTrue(footer.contains("</next>"));
         assertFalse(footer.contains("click:"));
         assertFalse(Files.readString(directory.resolve("history.yml")).contains("{"));
-        assertTrue(Files.readString(directory.resolve("history.yml")).contains("config-version: 3"));
+        assertTrue(Files.readString(directory.resolve("history.yml")).contains("config-version: 4"));
+        assertTrue(format.entryFormat().stream().noneMatch(line -> line.contains("<mode>")));
 
     }
 

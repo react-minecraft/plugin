@@ -13,8 +13,6 @@ import org.jetbrains.annotations.Nullable;
  * @param probability probability of cheating, from 0 to 1
  * @param threshold   probability from 0 to 1 at which the player is flagged; {@link Double#NaN} leaves
  *                    the decision to the alert threshold of the plugin's check config
- * @param enforcement false when the result is only observed: it is shown and stored,
- *                    but never flags or rewards the player
  * @param runId       backend model run identifier, when supplied
  */
 @ApiStatus.AvailableSince("2.0")
@@ -23,7 +21,6 @@ public record InferenceResult(
         @NotNull String displayName,
         double probability,
         double threshold,
-        boolean enforcement,
         @Nullable String runId
 ) {
 
@@ -31,11 +28,10 @@ public record InferenceResult(
             final @NotNull String modelId,
             final @NotNull String displayName,
             final double probability,
-            final double threshold,
-            final boolean enforcement
+            final double threshold
     ) {
 
-        this(modelId, displayName, probability, threshold, enforcement, null);
+        this(modelId, displayName, probability, threshold, null);
 
     }
 

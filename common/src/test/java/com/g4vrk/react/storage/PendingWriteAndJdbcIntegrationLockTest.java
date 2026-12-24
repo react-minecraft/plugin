@@ -119,8 +119,8 @@ final class PendingWriteAndJdbcIntegrationLockTest {
                     new StorageMutation.BypassMutation(player, "old", expired),
                     new StorageMutation.BypassMutation(player, "lifted", future),
                     new StorageMutation.BypassMutation(player, "lifted", -1L),
-                    new StorageMutation.Inference(player, UUID.randomUUID(), new StoredInference(50L, "aim-ai", 0.2D, "m", "r", 0.5D, false, 0.0D, 0.0D)),
-                    new StorageMutation.Inference(player, UUID.randomUUID(), new StoredInference(500L, "aim-ai", 0.9D, "m", "r", 0.5D, true, 0.0D, 1.0D))
+                    new StorageMutation.Inference(player, UUID.randomUUID(), new StoredInference(50L, "aim-ai", 0.2D, "m", "r", 0.5D, 0.0D, 0.0D)),
+                    new StorageMutation.Inference(player, UUID.randomUUID(), new StoredInference(500L, "aim-ai", 0.9D, "m", "r", 0.5D, 0.0D, 1.0D))
             ));
 
             final PlayerStorageData data = backend.loadPlayer(player, 100L);

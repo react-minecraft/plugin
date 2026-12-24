@@ -13,14 +13,13 @@ public record StoredInference(
         @Nullable String modelId,
         @Nullable String runId,
         @Nullable Double threshold,
-        @Nullable Boolean enforcement,
         @Nullable Double violationsBefore,
         @Nullable Double violationsAfter
 ) {
 
     public StoredInference(final long timestamp, final @NotNull String check, final double probability) {
 
-        this(timestamp, check, probability, null, null, null, null, null, null);
+        this(timestamp, check, probability, null, null, null, null, null);
 
     }
 

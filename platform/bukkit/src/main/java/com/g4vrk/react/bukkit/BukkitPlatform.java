@@ -5,6 +5,9 @@ import com.g4vrk.react.api.platform.AimSnapshot;
 import com.g4vrk.react.api.platform.ServerSnapshot;
 import com.g4vrk.react.api.platform.player.PlatformPlayer;
 import com.g4vrk.react.api.platform.sender.PlatformSender;
+import com.g4vrk.react.api.rcp.capture.PacketCapture;
+import com.g4vrk.react.api.rcp.player.registry.RCPPlayerRegistry;
+import com.g4vrk.react.bukkit.capture.BukkitPacketCapture;
 import com.g4vrk.react.bukkit.command.BukkitCommandBridge;
 import com.g4vrk.react.bukkit.listener.BukkitListenerBridge;
 import com.g4vrk.react.bukkit.placeholder.ReactPlaceholderExpansion;
@@ -70,6 +73,7 @@ public final class BukkitPlatform implements ReactPlatform {
     private final ConcurrentHashMap<UUID, CachedAimSnapshot> aimSnapshotCache = new ConcurrentHashMap<>();
 
     private @Nullable ReactPlaceholderExpansion placeholderExpansion;
+    private @Nullable BukkitPacketCapture packetCapture;
 
     public BukkitPlatform(
             final @NotNull Plugin plugin,
@@ -374,7 +378,29 @@ public final class BukkitPlatform implements ReactPlatform {
             final @NotNull Logger logger
     ) {
 
-        return new BukkitListenerBridge(plugin, logger);
+        return new BukkitListenerBridge(plugin, logger, this::closeCapture);
+
+    }
+
+    @Override
+    public synchronized @NotNull PacketCapture capture(
+            final @NotNull RCPPlayerRegistry players,
+            final @NotNull Logger logger
+    ) {
+
+        if (packetCapture == null) {
+            packetCapture = new BukkitPacketCapture(scheduler, players, logger);
+        }
+        return packetCapture;
+
+    }
+
+    private synchronized void closeCapture() {
+
+        if (packetCapture != null) {
+            packetCapture.close();
+            packetCapture = null;
+        }
 
     }
 

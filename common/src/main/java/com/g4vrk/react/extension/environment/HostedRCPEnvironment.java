@@ -3,6 +3,12 @@ package com.g4vrk.react.extension.environment;
 import com.g4vrk.react.extension.descriptor.ExtensionDescriptor;
 import com.g4vrk.react.extension.scope.ScopedEnvironment;
 
+import com.g4vrk.react.api.platform.PlatformServer;
+import com.g4vrk.react.api.rcp.capture.CaptureListener;
+import com.g4vrk.react.api.rcp.capture.CaptureRequest;
+import com.g4vrk.react.api.rcp.capture.CaptureSegment;
+import com.g4vrk.react.api.rcp.capture.CaptureSubscription;
+import com.g4vrk.react.api.rcp.capture.PacketCapture;
 import com.g4vrk.react.api.rcp.environment.RCPEnvironment;
 import com.g4vrk.react.api.rcp.event.RCPPlayerListener;
 import com.g4vrk.react.api.rcp.meta.RCPMetadata;
@@ -10,19 +16,24 @@ import com.g4vrk.react.api.rcp.player.RCPPlayer;
 import com.g4vrk.react.api.rcp.player.registry.RCPPlayerRegistry;
 import com.g4vrk.react.api.rcp.verdict.InferenceResult;
 import com.g4vrk.react.api.update.UpdateControl;
+import com.g4vrk.react.platform.ReactPlatform;
 import com.g4vrk.react.player.TrackedPlayerImpl;
 import com.g4vrk.react.rcp.RCPHost;
 import net.kyori.adventure.text.Component;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * The environment of one RCP: verdicts go to the {@link AimAI} check of the player, player
@@ -30,7 +41,13 @@ import java.util.concurrent.RejectedExecutionException;
  */
 public final class HostedRCPEnvironment extends ScopedEnvironment implements RCPEnvironment {
 
+    private static final long FAILURE_LOG_PERIOD = TimeUnit.MINUTES.toNanos(1);
+
     private final RCPHost host;
+    private final PlatformServer server;
+    private final Logger coreLogger;
+    private final List<CaptureSubscription> captures = new ArrayList<>();
+    private final AtomicLong nextFailureLog = new AtomicLong(System.nanoTime());
     private final RCPMetadata metadata;
     private final UpdateControl updates;
     private final ExecutorService inferenceExecutor;
@@ -49,6 +66,8 @@ public final class HostedRCPEnvironment extends ScopedEnvironment implements RCP
 
         super(context, descriptor, directory, classLoader);
         this.host = context.rcpHost();
+        this.server = context.platform();
+        this.coreLogger = context.logger();
         this.metadata = descriptor.rcpMetadata();
         this.updates = context.updates();
         this.inferenceExecutor = Executors.newSingleThreadExecutor(runnable -> {
@@ -144,6 +163,78 @@ public final class HostedRCPEnvironment extends ScopedEnvironment implements RCP
 
     }
 
+    @Override
+    public synchronized @Nullable PacketCapture capture() {
+
+        if (closed || !(server instanceof ReactPlatform platform)) {
+            return null;
+        }
+        final PacketCapture capture = platform.capture(host, coreLogger);
+        if (capture == null) {
+            return null;
+        }
+        return (request, listener) -> subscribe(capture, request, listener);
+
+    }
+
+    private synchronized @NotNull CaptureSubscription subscribe(
+            final @NotNull PacketCapture capture,
+            final @NotNull CaptureRequest request,
+            final @NotNull CaptureListener listener
+    ) {
+
+        Objects.requireNonNull(listener, "listener");
+        if (closed) {
+            throw new IllegalStateException("RCP '" + name() + "' is disabled");
+        }
+        final CaptureSubscription subscription = capture.subscribe(request, new CaptureListener() {
+
+            @Override
+            public void onSegment(
+                    final @NotNull RCPPlayer player,
+                    final @NotNull CaptureSegment segment
+            ) {
+
+                try {
+                    listener.onSegment(player, segment);
+                } catch (final Throwable failure) {
+                    captureFailed(failure);
+                }
+
+            }
+
+            @Override
+            public void onEnd(
+                    final @NotNull UUID player,
+                    final long connection
+            ) {
+
+                try {
+                    listener.onEnd(player, connection);
+                } catch (final Throwable failure) {
+                    captureFailed(failure);
+                }
+
+            }
+
+        });
+        captures.add(subscription);
+        return subscription;
+
+    }
+
+    private void captureFailed(
+            final @NotNull Throwable failure
+    ) {
+
+        final long now = System.nanoTime();
+        final long next = nextFailureLog.get();
+        if (now - next >= 0 && nextFailureLog.compareAndSet(next, now + FAILURE_LOG_PERIOD)) {
+            logger().warn("Capture listener of RCP '{}' failed", name(), failure);
+        }
+
+    }
+
     /**
      * The command notice component the RCP set last.
      *
@@ -171,6 +262,8 @@ public final class HostedRCPEnvironment extends ScopedEnvironment implements RCP
 
         closed = true;
         inferenceExecutor.shutdown();
+        captures.forEach(CaptureSubscription::close);
+        captures.clear();
         playerListeners = List.of();
         status = null;
         commandNotice = null;

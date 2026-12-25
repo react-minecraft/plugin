@@ -8,6 +8,7 @@ import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon;
 import com.github.retrooper.packetevents.protocol.player.User;
 import com.github.retrooper.packetevents.protocol.world.Location;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPlayerFlying;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
@@ -51,15 +52,16 @@ public final class PacketEventsRotationListener extends PacketListenerAbstract {
             return;
         }
 
-        final WrapperPlayClientPlayerFlying movePacket;
+        final @Nullable PacketWrapper<?> previous = event.getLastUsedWrapper();
+        final Location location;
         try {
-            movePacket = new WrapperPlayClientPlayerFlying(event);
+            location = new WrapperPlayClientPlayerFlying(event).getLocation();
         } catch (final RuntimeException ignored) {
             return;
+        } finally {
+            event.setLastUsedWrapper(previous);
         }
 
-
-        final @NotNull Location location = movePacket.getLocation();
         callbacks.onRotation(playerId, location.getYaw(), location.getPitch());
 
     }

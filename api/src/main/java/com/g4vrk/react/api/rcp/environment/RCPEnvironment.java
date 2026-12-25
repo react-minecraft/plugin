@@ -1,6 +1,7 @@
 package com.g4vrk.react.api.rcp.environment;
 
 import com.g4vrk.react.api.extension.environment.ExtensionEnvironment;
+import com.g4vrk.react.api.rcp.capture.PacketCapture;
 import com.g4vrk.react.api.rcp.event.RCPPlayerListener;
 import com.g4vrk.react.api.rcp.meta.RCPMetadata;
 import com.g4vrk.react.api.rcp.player.RCPPlayer;
@@ -81,6 +82,18 @@ public interface RCPEnvironment extends ExtensionEnvironment {
      */
     @ApiStatus.AvailableSince("2.0")
     default @Nullable UpdateControl updates() {
+
+        return null;
+
+    }
+
+    /**
+     * The packet capture of the platform.
+     *
+     * @return the capture, or {@code null} when the platform cannot record packets or the RCP is disabled
+     */
+    @ApiStatus.AvailableSince("2.0")
+    default @Nullable PacketCapture capture() {
 
         return null;
 

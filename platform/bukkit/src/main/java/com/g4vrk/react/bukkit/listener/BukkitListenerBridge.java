@@ -23,17 +23,20 @@ public final class BukkitListenerBridge implements PlatformListenerBridge {
 
     private final Plugin plugin;
     private final Logger logger;
+    private final Runnable closeCapture;
 
     private PacketListenerCommon[] packetListeners = new PacketListenerCommon[0];
     private Listener[] bukkitListeners = new Listener[0];
 
     public BukkitListenerBridge(
             final @NotNull Plugin plugin,
-            final @NotNull Logger logger
+            final @NotNull Logger logger,
+            final @NotNull Runnable closeCapture
     ) {
 
         this.plugin = plugin;
         this.logger = logger;
+        this.closeCapture = closeCapture;
 
     }
 
@@ -62,6 +65,7 @@ public final class BukkitListenerBridge implements PlatformListenerBridge {
     @Override
     public void unregisterCore() {
 
+        closeCapture.run();
         try {
             if (packetListeners.length > 0) {
                 logger.info("Unregistering listeners...");

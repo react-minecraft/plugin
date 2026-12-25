@@ -2,6 +2,8 @@ package com.g4vrk.react.platform;
 
 import com.g4vrk.react.React;
 import com.g4vrk.react.api.platform.sender.PlatformSender;
+import com.g4vrk.react.api.rcp.capture.PacketCapture;
+import com.g4vrk.react.api.rcp.player.registry.RCPPlayerRegistry;
 import com.g4vrk.react.platform.command.PlatformCommandBridge;
 import com.g4vrk.react.platform.listener.PlatformListenerBridge;
 import com.g4vrk.react.platform.update.PlatformUpdateSource;
@@ -144,6 +146,22 @@ public interface ReactPlatform extends PlatformServer {
             final @NotNull Supplier<@Nullable String> rcpStatus,
             final @NotNull Logger logger
     ) {
+
+    }
+
+    /**
+     * The packet capture offered to RCPs.
+     *
+     * @param players the players RCPs can see
+     * @param logger  the core logger
+     * @return the capture, or {@code null} when the platform cannot record packets
+     */
+    default @Nullable PacketCapture capture(
+            final @NotNull RCPPlayerRegistry players,
+            final @NotNull Logger logger
+    ) {
+
+        return null;
 
     }
 

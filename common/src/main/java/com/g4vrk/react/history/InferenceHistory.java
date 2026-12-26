@@ -1,5 +1,6 @@
 package com.g4vrk.react.history;
 
+import com.g4vrk.react.api.player.HistoryEntry;
 import com.g4vrk.react.history.entry.InferenceHistoryEntry;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -103,12 +104,12 @@ public final class InferenceHistory {
 
         this.lock.writeLock().lock();
         try {
-            final Set<EntryIdentity> known = new HashSet<>(this.entries.size() + loaded.size());
+            final Set<HistoryEntry> known = new HashSet<>(this.entries.size() + loaded.size());
             for (final InferenceHistoryEntry entry : this.entries) {
-                known.add(EntryIdentity.of(entry));
+                known.add(entry.toApiEntry());
             }
             for (final InferenceHistoryEntry entry : loaded) {
-                if (known.add(EntryIdentity.of(entry))) {
+                if (known.add(entry.toApiEntry())) {
                     this.entries.add(entry);
                 }
             }
@@ -250,17 +251,4 @@ public final class InferenceHistory {
 
     }
 
-    private record EntryIdentity(long timestamp, String check, long probability) {
-
-        private static @NotNull EntryIdentity of(final @NotNull InferenceHistoryEntry entry) {
-
-            return new EntryIdentity(
-                    entry.timestamp(),
-                    entry.check().id(),
-                    Double.doubleToLongBits(entry.probability())
-            );
-
-        }
-
-    }
 }

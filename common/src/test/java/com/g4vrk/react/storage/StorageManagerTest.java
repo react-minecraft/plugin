@@ -1,28 +1,37 @@
 package com.g4vrk.react.storage;
 
 import com.g4vrk.react.check.decay.impl.LinearDecay;
+import com.g4vrk.react.player.TrackedPlayerImpl;
 import com.g4vrk.react.storage.backend.StorageBackend;
 import com.g4vrk.react.storage.config.DatabaseConfig;
 import com.g4vrk.react.storage.config.DatabaseType;
+import com.g4vrk.react.storage.config.factory.DatabaseSettingsFactory;
 import com.g4vrk.react.storage.model.PlayerStorageData;
 import com.g4vrk.react.storage.model.StorageMutation;
+import com.g4vrk.react.storage.model.StoredInference;
 import com.g4vrk.react.storage.model.StoredViolation;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 import org.slf4j.helpers.NOPLogger;
+import org.spongepowered.configurate.BasicConfigurationNode;
+import org.spongepowered.configurate.ConfigurationNode;
 
+import java.io.File;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -32,6 +41,48 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Exercises write ordering across a database reconnect.
  */
 final class StorageManagerTest {
+
+    @Test
+    void fallsBackWhenDatabaseDurationsOverflowSecondsOrMilliseconds() throws Exception {
+
+        final ConfigurationNode root = BasicConfigurationNode.root();
+        root.node("type").set("mysql");
+        root.node("history", "retention").set(Long.MAX_VALUE + "d");
+        root.node("async", "flush-interval").set(Long.MAX_VALUE + "s");
+        root.node("async", "shutdown-timeout").set("750ms");
+
+        final DatabaseConfig config = new DatabaseSettingsFactory().create(root, BasicConfigurationNode.root(), new File("."));
+        assertEquals(Duration.ofDays(30), config.historyRetention());
+        assertEquals(Duration.ofMillis(250), config.flushInterval());
+        assertEquals(Duration.ofMillis(750), config.shutdownTimeout());
+
+    }
+
+    @Test
+    void shutdownFlushesPendingWritesWhenInitialConnectionFinishesDuringClose() {
+
+        final BlockingQueue<List<StorageMutation>> written = new ArrayBlockingQueue<>(1);
+        final StorageBackend backend = new TestBackend(false, new CountDownLatch(0), new CountDownLatch(0), written);
+        final CompletableFuture<StorageBackend> connection = new CompletableFuture<>();
+        final StorageManager storage = new StorageManager(NOPLogger.NOP_LOGGER, settings(Duration.ofDays(1), 2), ignored -> connection.join());
+        final UUID player = UUID.randomUUID();
+
+        storage.start();
+        storage.saveBypass(player, "aim", Long.MAX_VALUE);
+        storage.close(new ArrayList<TrackedPlayerImpl>() {
+
+            @Override
+            public void forEach(final @NotNull Consumer<? super TrackedPlayerImpl> action) {
+
+                connection.complete(backend);
+
+            }
+
+        });
+
+        assertEquals(List.of(new StorageMutation.BypassMutation(player, "aim", Long.MAX_VALUE)), written.poll());
+
+    }
 
     @Test
     void keepsNewWritesWhenFailedBatchReturnsToFullQueue() throws Exception {
@@ -87,6 +138,30 @@ final class StorageManagerTest {
             assertEquals(7.0, loaded.violations().get("aim").value());
             assertEquals(Long.MAX_VALUE, loaded.bypasses().get("aim"));
             assertEquals(PlayerStorageData.EMPTY, storage.loadPlayer(UUID.randomUUID()).get(5, TimeUnit.SECONDS));
+        } finally {
+            storage.close(List.of());
+        }
+
+    }
+
+    @Test
+    void reconnectingPlayerSeesOnlyTheirUnexpiredPendingResults() throws Exception {
+
+        final StorageBackend backend = new TestBackend(false, new CountDownLatch(0), new CountDownLatch(0), new ArrayBlockingQueue<>(1));
+        final StorageManager storage = new StorageManager(NOPLogger.NOP_LOGGER, settings(Duration.ofDays(1), 4), ignored -> backend);
+        final UUID player = UUID.randomUUID();
+        final long now = System.currentTimeMillis();
+        final StoredInference first = new StoredInference(now, "aim-ai", 0.9D, "neuron", "run-1", 0.9D, 0.0D, 1.0D);
+        final StoredInference second = new StoredInference(now, "aim-ai", 0.9D, "layer", "run-2", 0.9D, 1.0D, 2.0D);
+
+        try {
+            storage.start().get(5, TimeUnit.SECONDS);
+            storage.saveInference(player, new StoredInference(storage.historyCutoff() - 1L, "aim-ai", 0.1D));
+            storage.saveInference(player, first);
+            storage.saveInference(UUID.randomUUID(), first);
+            storage.saveInference(player, second);
+
+            assertEquals(List.of(first, second), storage.loadPlayer(player).get(5, TimeUnit.SECONDS).inferenceHistory());
         } finally {
             storage.close(List.of());
         }

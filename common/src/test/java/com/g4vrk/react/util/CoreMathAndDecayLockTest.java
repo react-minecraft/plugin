@@ -50,6 +50,9 @@ final class CoreMathAndDecayLockTest {
         final LinearDecay linear = new LinearDecay(2.0D);
         assertEquals(8.0D, linear.decay(10.0D), 1.0E-9D);
         assertEquals(0.0D, linear.decay(1.0D), 1.0E-9D);
+        assertEquals(10.0D, new LinearDecay(-1.0D).decay(10.0D));
+        assertEquals(10.0D, new LinearDecay(Double.NaN).decay(10.0D));
+        assertEquals(10.0D, new LinearDecay(Double.POSITIVE_INFINITY).decay(10.0D));
 
         final ExponentialDecay exponential = new ExponentialDecay(0.5D);
         assertEquals(5.0D, exponential.decay(10.0D), 1.0E-9D);

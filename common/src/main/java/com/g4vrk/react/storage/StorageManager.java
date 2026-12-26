@@ -167,9 +167,10 @@ public final class StorageManager {
          */
         flushLock.readLock().lock();
         try {
-            final PlayerStorageData stored = withBackend(storage -> storage.loadPlayer(playerUuid, historyCutoff()));
+            final long cutoff = historyCutoff();
+            final PlayerStorageData stored = withBackend(storage -> storage.loadPlayer(playerUuid, cutoff));
             synchronized (buffer.lock()) {
-                final PlayerStorageData loaded = buffer.overlay(playerUuid, stored);
+                final PlayerStorageData loaded = buffer.overlay(playerUuid, stored, cutoff);
                 for (final ViolationLevel level : levels) {
                     level.load(loaded.violations().get(level.check()));
                 }
@@ -270,9 +271,11 @@ public final class StorageManager {
 
         if (settings.enabled()) {
             players.forEach(this::saveSnapshot);
-            final CompletableFuture<Void> flush = initialization
-                    .handle((ignored, failure) -> null)
-                    .thenCompose(ignored -> runAsync(this::flushAll));
+            /*
+             * The worker queue may already be full of player loads. The scheduler
+             * stays alive until the last flush and shares the same flush lock.
+             */
+            final CompletableFuture<Void> flush = initialization.handle((ignored, failure) -> null).thenRunAsync(this::flushAll, scheduler);
             try {
                 flush.get(settings.shutdownTimeout().toMillis(), TimeUnit.MILLISECONDS);
             } catch (final Exception ex) {
@@ -441,7 +444,11 @@ public final class StorageManager {
 
         backendLock.writeLock().lock();
         try {
-            if (closing.get()) {
+            /*
+             * close() waits for the initial connection to flush writes queued
+             * during startup. Never install a connection after that wait expires.
+             */
+            if (executor.isShutdown() || (closing.get() && backend != null)) {
                 replacement.close();
                 return;
             }

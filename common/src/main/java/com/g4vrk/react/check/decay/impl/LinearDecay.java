@@ -13,7 +13,7 @@ public final class LinearDecay implements DecayStrategy {
             final double amount
     ) {
 
-        this.amount = amount;
+        this.amount = Double.isFinite(amount) && amount >= 0.0D ? amount : 0.0D;
 
     }
 

@@ -2,6 +2,7 @@ package com.g4vrk.react.storage.buffer;
 
 import com.g4vrk.react.storage.model.PlayerStorageData;
 import com.g4vrk.react.storage.model.StorageMutation;
+import com.g4vrk.react.storage.model.StoredInference;
 import com.g4vrk.react.storage.model.StoredViolation;
 import org.jetbrains.annotations.NotNull;
 
@@ -71,17 +72,14 @@ public final class PendingWriteBuffer {
             final int batchSize
     ) {
 
-        final List<StorageMutation> batch = new ArrayList<>(batchSize);
         synchronized (lock) {
-            while (batch.size() < batchSize) {
-                final StorageMutation mutation = queue.pollFirst();
-                if (mutation == null) {
-                    break;
-                }
-                batch.add(mutation);
+            final int count = Math.min(batchSize, queue.size());
+            final List<StorageMutation> batch = new ArrayList<>(count);
+            for (int index = 0; index < count; index++) {
+                batch.add(queue.removeFirst());
             }
+            return batch;
         }
-        return batch;
 
     }
 
@@ -113,8 +111,19 @@ public final class PendingWriteBuffer {
             final @NotNull PlayerStorageData stored
     ) {
 
+        return overlay(playerUuid, stored, Long.MIN_VALUE);
+
+    }
+
+    public @NotNull PlayerStorageData overlay(
+            final @NotNull UUID playerUuid,
+            final @NotNull PlayerStorageData stored,
+            final long historyCutoff
+    ) {
+
         Map<String, StoredViolation> violations = null;
         Map<String, Long> bypasses = null;
+        List<StoredInference> history = null;
         synchronized (lock) {
             for (final StorageMutation mutation : queue) {
                 if (!mutation.playerUuid().equals(playerUuid)) {
@@ -131,6 +140,13 @@ public final class PendingWriteBuffer {
                     }
                     final StorageMutation.Violation violation = pending.materialize(violations.get(pending.check()));
                     putViolation(violations, violation);
+                } else if (mutation instanceof final StorageMutation.Inference inference) {
+                    if (inference.value().timestamp() >= historyCutoff) {
+                        if (history == null) {
+                            history = new ArrayList<>(stored.inferenceHistory());
+                        }
+                        history.add(inference.value());
+                    }
                 } else if (mutation instanceof final StorageMutation.BypassMutation bypass) {
                     if (bypasses == null) {
                         bypasses = new HashMap<>(stored.bypasses());
@@ -143,12 +159,12 @@ public final class PendingWriteBuffer {
                 }
             }
         }
-        if (violations == null && bypasses == null) {
+        if (violations == null && bypasses == null && history == null) {
             return stored;
         }
         return new PlayerStorageData(
                 violations == null ? stored.violations() : violations,
-                stored.inferenceHistory(),
+                history == null ? stored.inferenceHistory() : history,
                 bypasses == null ? stored.bypasses() : bypasses
         );
 

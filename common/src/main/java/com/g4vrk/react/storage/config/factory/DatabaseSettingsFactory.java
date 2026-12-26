@@ -8,6 +8,7 @@ import com.g4vrk.react.storage.config.PoolConfig;
 
 import com.g4vrk.react.api.util.TimeParser;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.configurate.ConfigurationNode;
 
 import java.io.File;
@@ -232,15 +233,18 @@ public final class DatabaseSettingsFactory {
 
     }
 
-    private @NotNull Duration positiveDuration(final String input, final @NotNull Duration fallback) {
+    private @NotNull Duration positiveDuration(
+            final @Nullable String input,
+            final @NotNull Duration fallback
+    ) {
 
         if (input == null || input.isBlank()) {
             return fallback;
         }
         try {
             final Duration parsed = TimeParser.parse(input.trim());
-            return parsed.isZero() || parsed.isNegative() ? fallback : parsed;
-        } catch (final IllegalArgumentException ex) {
+            return parsed.toMillis() > 0L ? parsed : fallback;
+        } catch (final IllegalArgumentException | ArithmeticException ex) {
             return fallback;
         }
 

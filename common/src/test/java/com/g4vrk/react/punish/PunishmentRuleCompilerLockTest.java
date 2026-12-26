@@ -33,6 +33,32 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 final class PunishmentRuleCompilerLockTest {
 
     @Test
+    void assignsEachGroupOncePerCheckIgnoringCase() throws Exception {
+
+        final String yaml = """
+                punishments:
+                  first:
+                    checks: [Aim-AI, aim-ai, Aim-AI]
+                    at:
+                      5: ["[log]"]
+                  second:
+                    checks: [aim-ai]
+                    at:
+                      5: ["[reset-vl]"]
+                """;
+        final ConfigurationNode root = YamlConfigurationLoader.builder().source(() -> new BufferedReader(new StringReader(yaml))).build().load();
+        final SimpleActionRegistry<Audience> registry = new SimpleActionRegistry<>();
+        final CompiledCatalog catalog = PunishmentRuleCompiler.compile(root, new SimpleActionParser<>(registry), NOPLogger.NOP_LOGGER);
+
+        final RuleSet rules = catalog.rules().get("aim-ai");
+        assertEquals(2, rules.rules().length);
+        assertEquals(List.of("[log]"), rules.rules()[0].lines());
+        assertEquals(List.of("[reset-vl]"), rules.rules()[1].lines());
+        assertEquals(2, catalog.apiView().get("aim-ai").size());
+
+    }
+
+    @Test
     void compilesAtAndEveryRulesWithInvalidThresholdToleranceAndHighestPointTriggering() throws Exception {
 
         final String yaml = """

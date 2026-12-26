@@ -41,6 +41,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 final class PendingWriteAndJdbcIntegrationLockTest {
 
     @Test
+    void drainAllocatesOnlyForQueuedWrites() {
+
+        final PendingWriteBuffer buffer = new PendingWriteBuffer(2);
+        final StorageMutation mutation = new StorageMutation.BypassMutation(UUID.randomUUID(), "aim-ai", -1L);
+        buffer.enqueue(mutation);
+
+        assertEquals(List.of(mutation), buffer.drainBatch(Integer.MAX_VALUE));
+        assertFalse(buffer.hasPending());
+
+    }
+
+    @Test
     void pendingWriteBufferOverlaysAndPreservesOrderingOnRequeue() {
 
         assertThrows(IllegalArgumentException.class, () -> new PendingWriteBuffer(0));

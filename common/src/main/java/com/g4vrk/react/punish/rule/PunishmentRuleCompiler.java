@@ -13,9 +13,11 @@ import org.spongepowered.configurate.ConfigurationNode;
 import org.spongepowered.configurate.serialize.SerializationException;
 
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Parses {@code punishments.yml} rule groups and compiles action sequences once on config reload.
@@ -148,8 +150,12 @@ public final class PunishmentRuleCompiler {
             final List<Rule> groupRules = new ObjectArrayList<>();
             readRules(name, group.getValue().node("at"), false, groupRules, parser, logger);
             readRules(name, group.getValue().node("every"), true, groupRules, parser, logger);
+            final Set<String> assigned = new HashSet<>();
             for (final String check : checks) {
-                parsed.computeIfAbsent(check.toLowerCase(Locale.ROOT), key -> new ObjectArrayList<>()).addAll(groupRules);
+                final String id = check.toLowerCase(Locale.ROOT);
+                if (assigned.add(id)) {
+                    parsed.computeIfAbsent(id, key -> new ObjectArrayList<>()).addAll(groupRules);
+                }
             }
         }
 

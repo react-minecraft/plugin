@@ -18,14 +18,12 @@ import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.ThreadFactory;
-import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -44,7 +42,7 @@ public final class StorageManager {
     private final DatabaseConfig settings;
     private final Function<DatabaseConfig, StorageBackend> backendFactory;
 
-    private final ThreadPoolExecutor executor;
+    private final StorageWorkerPool workers;
     private final ScheduledThreadPoolExecutor scheduler;
     private final PendingWriteBuffer buffer;
     private final AtomicBoolean available = new AtomicBoolean();
@@ -81,15 +79,7 @@ public final class StorageManager {
         this.backendFactory = backendFactory;
         this.buffer = new PendingWriteBuffer(settings.pendingWriteCapacity());
         this.reconnectDelayMillis = new AtomicLong(settings.retryInitialDelay().toMillis());
-        this.executor = new ThreadPoolExecutor(
-                settings.executorThreads(),
-                settings.executorThreads(),
-                0L,
-                TimeUnit.MILLISECONDS,
-                new ArrayBlockingQueue<>(settings.executorQueueCapacity()),
-                threadFactory("React-Database-Worker"),
-                new ThreadPoolExecutor.AbortPolicy()
-        );
+        this.workers = new StorageWorkerPool(settings, threadFactory("React-Database-Worker"));
         this.scheduler = new ScheduledThreadPoolExecutor(1, threadFactory("React-Database-Scheduler"));
         this.scheduler.setRemoveOnCancelPolicy(true);
 
@@ -101,7 +91,7 @@ public final class StorageManager {
             return initialization;
         }
 
-        initialization = runAsync(this::connect);
+        initialization = workers.runAsync(this::connect);
 
         final long flushMillis = settings.flushInterval().toMillis();
         scheduler.scheduleWithFixedDelay(this::requestFlush, flushMillis, flushMillis, TimeUnit.MILLISECONDS);
@@ -121,7 +111,9 @@ public final class StorageManager {
 
     }
 
-    public @NotNull CompletableFuture<PlayerStorageData> loadPlayer(final @NotNull UUID playerUuid) {
+    public @NotNull CompletableFuture<PlayerStorageData> loadPlayer(
+            final @NotNull UUID playerUuid
+    ) {
 
         return loadPlayer(playerUuid, List.of());
 
@@ -148,7 +140,7 @@ public final class StorageManager {
             return CompletableFuture.failedFuture(new IllegalStateException("Database is unavailable"));
         }
 
-        return readiness.thenCompose(ignored -> supplyAsync(() -> loadWithPendingWrites(playerUuid, levels))).whenComplete((ignored, failure) -> {
+        return readiness.thenCompose(ignored -> workers.supplyAsync(() -> loadWithPendingWrites(playerUuid, levels))).whenComplete((ignored, failure) -> {
             if (failure != null && backendFailure(failure)) {
                 markUnavailable(failure);
             }
@@ -217,7 +209,9 @@ public final class StorageManager {
 
     }
 
-    public void detachPlayer(final @NotNull TrackedPlayerImpl player) {
+    public void detachPlayer(
+            final @NotNull TrackedPlayerImpl player
+    ) {
 
         for (final Check check : player.checks()) {
             check.violationLevel().detach();
@@ -225,7 +219,9 @@ public final class StorageManager {
 
     }
 
-    private void saveSnapshot(final @NotNull TrackedPlayerImpl player) {
+    private void saveSnapshot(
+            final @NotNull TrackedPlayerImpl player
+    ) {
 
         for (final Check check : player.checks()) {
             check.violationLevel().saveSnapshot(true);
@@ -263,7 +259,9 @@ public final class StorageManager {
 
     }
 
-    public void close(final @NotNull Collection<TrackedPlayerImpl> players) {
+    public void close(
+            final @NotNull Collection<TrackedPlayerImpl> players
+    ) {
 
         if (!closing.compareAndSet(false, true)) {
             return;
@@ -284,15 +282,7 @@ public final class StorageManager {
         }
 
         scheduler.shutdownNow();
-        executor.shutdown();
-        try {
-            if (!executor.awaitTermination(settings.shutdownTimeout().toMillis(), TimeUnit.MILLISECONDS)) {
-                executor.shutdownNow();
-            }
-        } catch (final InterruptedException ex) {
-            Thread.currentThread().interrupt();
-            executor.shutdownNow();
-        }
+        workers.shutdown(settings.shutdownTimeout());
 
         backendLock.writeLock().lock();
         try {
@@ -343,7 +333,7 @@ public final class StorageManager {
         }
 
         try {
-            executor.execute(() -> {
+            workers.execute(() -> {
                 try {
                     flushOneBatch();
                 } finally {
@@ -414,7 +404,7 @@ public final class StorageManager {
         if (!available.get() || closing.get()) {
             return;
         }
-        runAsync(() -> {
+        workers.runAsync(() -> {
             try {
                 withBackend(storage -> {
                     storage.deleteHistoryBefore(historyCutoff());
@@ -448,7 +438,7 @@ public final class StorageManager {
              * close() waits for the initial connection to flush writes queued
              * during startup. Never install a connection after that wait expires.
              */
-            if (executor.isShutdown() || (closing.get() && backend != null)) {
+            if (workers.isShutdown() || (closing.get() && backend != null)) {
                 replacement.close();
                 return;
             }
@@ -471,7 +461,9 @@ public final class StorageManager {
 
     }
 
-    private void markUnavailable(final @NotNull Throwable failure) {
+    private void markUnavailable(
+            final @NotNull Throwable failure
+    ) {
 
         synchronized (availabilityMonitor) {
             if (!settings.enabled() || closing.get()) {
@@ -497,7 +489,7 @@ public final class StorageManager {
         try {
             scheduler.schedule(() -> {
                 reconnectScheduled.set(false);
-                runAsync(this::connect).whenComplete((ignored, failure) -> {
+                workers.runAsync(this::connect).whenComplete((ignored, failure) -> {
                     if (failure == null && !closing.get()) {
                         logger.info("{} storage connection restored", settings.type());
                         requestFlush();
@@ -516,7 +508,9 @@ public final class StorageManager {
 
     }
 
-    private <T> T withBackend(final @NotNull BackendFunction<T> action) throws Exception {
+    private <T> T withBackend(
+            final @NotNull BackendFunction<T> action
+    ) throws Exception {
 
         backendLock.readLock().lock();
         try {
@@ -530,16 +524,9 @@ public final class StorageManager {
 
     }
 
-    private @NotNull CompletableFuture<Void> runAsync(final @NotNull CheckedRunnable action) {
-
-        return supplyAsync(() -> {
-            action.run();
-            return null;
-        });
-
-    }
-
-    private boolean backendFailure(final @NotNull Throwable failure) {
+    private boolean backendFailure(
+            final @NotNull Throwable failure
+    ) {
 
         Throwable cause = failure;
         while ((cause instanceof CompletionException || cause instanceof ExecutionException) && cause.getCause() != null) {
@@ -549,25 +536,10 @@ public final class StorageManager {
 
     }
 
-    private <T> @NotNull CompletableFuture<T> supplyAsync(final @NotNull CheckedSupplier<T> supplier) {
-
-        final CompletableFuture<T> future = new CompletableFuture<>();
-        try {
-            executor.execute(() -> {
-                try {
-                    future.complete(supplier.get());
-                } catch (final Throwable throwable) {
-                    future.completeExceptionally(throwable);
-                }
-            });
-        } catch (final RejectedExecutionException ex) {
-            future.completeExceptionally(ex);
-        }
-        return future;
-
-    }
-
-    private void logFailure(final @NotNull String message, final @Nullable Throwable failure) {
+    private void logFailure(
+            final @NotNull String message,
+            final @Nullable Throwable failure
+    ) {
 
         final long now = System.currentTimeMillis();
         final long previous = lastFailureLog.get();
@@ -582,7 +554,9 @@ public final class StorageManager {
 
     }
 
-    private static @NotNull ThreadFactory threadFactory(final @NotNull String prefix) {
+    private static @NotNull ThreadFactory threadFactory(
+            final @NotNull String prefix
+    ) {
 
         final AtomicInteger counter = new AtomicInteger();
         return runnable -> {
@@ -598,22 +572,9 @@ public final class StorageManager {
      */
     @FunctionalInterface
     private interface BackendFunction<T> {
-        T apply(final @NotNull StorageBackend storage) throws Exception;
+        T apply(
+                final @NotNull StorageBackend storage
+        ) throws Exception;
     }
 
-    /**
-     * A database worker operation that does not return a value.
-     */
-    @FunctionalInterface
-    private interface CheckedRunnable {
-        void run() throws Exception;
-    }
-
-    /**
-     * A database worker operation that returns a value.
-     */
-    @FunctionalInterface
-    private interface CheckedSupplier<T> {
-        T get() throws Exception;
-    }
 }

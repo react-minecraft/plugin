@@ -33,6 +33,7 @@ final class ConnectionCapture {
 
     private final SegmentWriter writer = new SegmentWriter();
     private final TargetStream targets = new TargetStream(this);
+    private final WorldStream world = new WorldStream(this);
     private final HeldItem[] held = new HeldItem[2];
     private final long connection;
     private final int serverProtocol;
@@ -62,10 +63,6 @@ final class ConnectionCapture {
     private int flags;
     private long segmentSignals;
     private long segmentStart;
-    private @Nullable String dimension;
-    private int bottom;
-    private int height;
-    private @Nullable BlockSnapshot volume;
 
     ConnectionCapture(
             final long connection,
@@ -160,25 +157,25 @@ final class ConnectionCapture {
 
     @Nullable String dimension() {
 
-        return dimension;
+        return world.dimension();
 
     }
 
     int bottom() {
 
-        return bottom;
+        return world.bottom();
 
     }
 
     int height() {
 
-        return height;
+        return world.height();
 
     }
 
     @Nullable BlockSnapshot volume() {
 
-        return volume;
+        return world.volume();
 
     }
 
@@ -198,7 +195,7 @@ final class ConnectionCapture {
                 targets.dropMobs();
             }
             if (!wanted.blocks()) {
-                volume = null;
+                world.clearVolume();
             }
             request = wanted;
             if (enabled && recording) {
@@ -212,7 +209,7 @@ final class ConnectionCapture {
             finish();
             recording = false;
             active = false;
-            volume = null;
+            world.clearVolume();
         }
 
     }
@@ -466,14 +463,10 @@ final class ConnectionCapture {
     ) {
 
         targets.table().clear();
-        volume = null;
         positionKnown = false;
         attacked = -1;
         attackedAt = -ATTACK_WINDOW;
-        dimension = name;
-        bottom = lowest;
-        height = blocks;
-        world(reason);
+        world.enter(name, lowest, blocks, reason);
 
     }
 
@@ -506,17 +499,7 @@ final class ConnectionCapture {
             final @NotNull BlockSnapshot snapshot
     ) {
 
-        if (!request.blocks()) {
-            return;
-        }
-        final SegmentWriter out = open(EventKind.BLOCK_SNAPSHOT, false);
-        if (out == null) {
-            return;
-        }
-        snapshot.write(out, dimension == null ? "" : dimension);
-        if (out.end()) {
-            volume = snapshot;
-        }
+        world.blocks(snapshot);
 
     }
 
@@ -527,13 +510,7 @@ final class ConnectionCapture {
             final @NotNull String state
     ) {
 
-        if (volume == null || !volume.contains(blockX, blockY, blockZ)) {
-            return;
-        }
-        final SegmentWriter out = open(EventKind.BLOCK_CHANGE, false);
-        if (out != null) {
-            out.i32(blockX).i32(blockY).i32(blockZ).state(state).end();
-        }
+        world.blockChange(blockX, blockY, blockZ, state);
 
     }
 
@@ -567,9 +544,7 @@ final class ConnectionCapture {
                 : List.of();
         targets.restart(selected);
         anchor(selected);
-        if (dimension != null) {
-            world(WORLD_CURRENT);
-        }
+        world.restart();
         writeHeld(0);
         writeHeld(1);
 
@@ -590,17 +565,6 @@ final class ConnectionCapture {
                     .u8(target.pose).f32(target.scale).varInt(target.vehicle + 1);
         }
         writer.end();
-
-    }
-
-    private void world(
-            final int reason
-    ) {
-
-        final SegmentWriter out = open(EventKind.WORLD, false);
-        if (out != null) {
-            out.string(dimension).i32(bottom).i32(height).u8(reason).end();
-        }
 
     }
 

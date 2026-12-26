@@ -43,7 +43,7 @@ dependencies {
     compileOnly(libs.brigadier)
     compileOnly(libs.xseries)
     compileOnly(libs.schedula.bukkit)
-    compileOnly("io.netty:netty-transport:4.1.72.Final")
+    compileOnly("io.netty:netty-transport:4.2.22.Final")
     add("packetEventsBundle", libs.packetevents)
     add("packetEventsBundle", libs.adventure.api)
     add("packetEventsBundle", "net.kyori:adventure-text-serializer-legacy:4.10.0")
@@ -51,7 +51,7 @@ dependencies {
     testImplementation(libs.spigot.api)
     testImplementation(libs.adventure.api)
     testImplementation("net.kyori:adventure-text-serializer-legacy:4.10.0")
-    testImplementation("io.netty:netty-transport:4.1.72.Final")
+    testImplementation("io.netty:netty-transport:4.2.22.Final")
 
 }
 

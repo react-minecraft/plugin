@@ -171,10 +171,13 @@ public final class BukkitPlatform implements ReactPlatform {
             Entity target = null;
             int targetsInRange = 0;
             for (final Entity entity : nearbyEntities) {
+                if (regionized && !BukkitEntityRegion.owns(entity)) {
+                    continue;
+                }
                 if (target == null && entity.getEntityId() == targetEntityId) {
                     target = entity;
                 }
-                if (!(entity instanceof LivingEntity) || entity.isDead() || (regionized && !BukkitEntityRegion.owns(entity))) {
+                if (!(entity instanceof LivingEntity) || entity.isDead()) {
                     continue;
                 }
                 if (entity instanceof final Player other && other.getGameMode() == GameMode.SPECTATOR) {
@@ -189,7 +192,7 @@ public final class BukkitPlatform implements ReactPlatform {
                 }
             }
             final boolean targetValid = target != null && target.isValid() && !target.isDead()
-                    && target.getWorld().equals(player.getWorld()) && (!regionized || BukkitEntityRegion.owns(target));
+                    && target.getWorld().equals(player.getWorld());
             final BoundingBox box = targetValid ? target.getBoundingBox() : null;
             final float ping = ping(player);
             final AimSnapshot snapshot = new AimSnapshot(

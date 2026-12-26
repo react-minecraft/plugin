@@ -65,7 +65,16 @@ public final class BukkitListenerBridge implements PlatformListenerBridge {
     @Override
     public void unregisterCore() {
 
-        closeCapture.run();
+        try {
+            closeCapture.run();
+        } finally {
+            unregisterListeners();
+        }
+
+    }
+
+    private void unregisterListeners() {
+
         try {
             if (packetListeners.length > 0) {
                 logger.info("Unregistering listeners...");
@@ -73,12 +82,11 @@ public final class BukkitListenerBridge implements PlatformListenerBridge {
             }
         } finally {
             packetListeners = new PacketListenerCommon[0];
+            for (final Listener listener : bukkitListeners) {
+                HandlerList.unregisterAll(listener);
+            }
+            bukkitListeners = new Listener[0];
         }
-
-        for (final Listener listener : bukkitListeners) {
-            HandlerList.unregisterAll(listener);
-        }
-        bukkitListeners = new Listener[0];
 
     }
 

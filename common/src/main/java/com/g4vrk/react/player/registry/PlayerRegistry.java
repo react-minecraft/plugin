@@ -24,13 +24,43 @@ public final class PlayerRegistry extends MapRegistry<UUID, TrackedPlayerImpl> {
     private final TrackedPlayerRegistry view = new View();
 
     @Override
-    public void register(final @NotNull UUID key, final @NotNull TrackedPlayerImpl value) {
+    public void register(
+            final @NotNull UUID key,
+            final @NotNull TrackedPlayerImpl value
+    ) {
 
-        final TrackedPlayerImpl previous = this.entries.put(key, value);
+        final TrackedPlayerImpl previous = replace(key, value);
 
         if (previous != null) {
             previous.clearTransientState();
         }
+
+    }
+
+    /**
+     * Publishes a session and returns the displaced one for cleanup outside the lifecycle lock.
+     */
+    public @Nullable TrackedPlayerImpl replace(
+            final @NotNull UUID key,
+            final @NotNull TrackedPlayerImpl player
+    ) {
+
+        return entries.put(key, player);
+
+    }
+
+    /**
+     * Removes only the disconnecting session, leaving a concurrent reconnect untouched.
+     */
+    public boolean unregisterIfCurrent(
+            final @NotNull TrackedPlayerImpl player
+    ) {
+
+        if (!entries.remove(player.uniqueId(), player)) {
+            return false;
+        }
+        player.clearTransientState();
+        return true;
 
     }
 

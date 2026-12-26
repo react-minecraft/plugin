@@ -47,7 +47,7 @@ public final class ListenerService implements CoreListenerCallback, ReloadObserv
     private final PlatformListenerBridge platformListeners;
     private final Logger logger;
     private final RotationProcessor rotationProcessor = new RotationProcessor();
-    private final Map<UUID, Task> entityTasks = new ConcurrentHashMap<>();
+    private final Map<TrackedPlayerImpl, Task> entityTasks = new ConcurrentHashMap<>();
 
     private PlayerRegistry playerRegistry;
     private PlayerFactory playerFactory;
@@ -149,35 +149,44 @@ public final class ListenerService implements CoreListenerCallback, ReloadObserv
             if (entity == null) {
                 return;
             }
-            final TrackedPlayerImpl previous = playerRegistry.get(uniqueId);
+            final TrackedPlayerImpl previous;
+            synchronized (this) {
+                if (closed) {
+                    return;
+                }
+                previous = playerRegistry.replace(uniqueId, entity);
+            }
             if (previous != null) {
-                previous.markOffline();
-                storageManager.detachPlayer(previous);
+                detach(previous);
+                unsubscribe(previous.platform());
+                previous.clearTransientState();
             }
-            final Task previousTask = entityTasks.remove(uniqueId);
-            if (previousTask != null) {
-                previousTask.cancel();
+            if (closed || playerRegistry.get(uniqueId) != entity) {
+                return;
             }
-            playerRegistry.register(uniqueId, entity);
             final Hydration hydration = new Hydration(entity);
             hydration.load();
             final Task scheduled = React.INSTANCE.scheduler().scheduleEntity(platformPlayer, task -> {
                 if (closed || playerRegistry.get(uniqueId) != entity) {
-                    task.cancel();
-                    entityTasks.remove(uniqueId, task);
+                    entityTasks.remove(entity, task);
+                    cancelTask(task);
                     return;
                 }
                 entity.refreshBypassPermissions();
                 hydration.retryIfAvailable();
             }, TickSchedule.repeating(1, 60));
-            entityTasks.put(uniqueId, scheduled);
-            if (closed && entityTasks.remove(uniqueId, scheduled)) {
-                scheduled.cancel();
+            entityTasks.put(entity, scheduled);
+            if (closed || playerRegistry.get(uniqueId) != entity) {
+                cancelTask(entityTasks.remove(entity));
                 return;
             }
 
             alertsBinder.accept(platformPlayer);
             monitorBinder.accept(platformPlayer);
+            if (closed) {
+                unsubscribe(platformPlayer);
+                return;
+            }
             onJoin.accept(platformPlayer);
             React.INSTANCE.events().post(new PlayerJoinEvent(platformPlayer));
         } catch (final Exception ex) {
@@ -191,35 +200,70 @@ public final class ListenerService implements CoreListenerCallback, ReloadObserv
             final @NotNull PlatformPlayer platformPlayer
     ) {
 
+        if (closed) {
+            return;
+        }
         final UUID uniqueId = platformPlayer.uniqueId();
-        final Task task = entityTasks.remove(uniqueId);
-        if (task != null) {
-            task.cancel();
+        final TrackedPlayerImpl player = playerRegistry.get(uniqueId);
+        if (player != null) {
+            detach(player);
         }
 
         try {
-            final TrackedPlayerImpl player = playerRegistry.get(uniqueId);
-            if (player != null) {
-                player.markOffline();
-                storageManager.detachPlayer(player);
+            if (player != null && !playerRegistry.unregisterIfCurrent(player)) {
+                return;
             }
-        } catch (final Exception ex) {
-            logger.error("Could not store violation levels on disconnect", ex);
-        }
-
-        try {
-            playerRegistry.unregister(uniqueId);
         } catch (final Exception ex) {
             logger.error("Could not unregister a disconnected player", ex);
         }
 
         try {
-            BuiltinChannelRegistry.ALERTS.remove(platformPlayer);
-            BuiltinChannelRegistry.MONITOR.remove(platformPlayer);
-            BuiltinChannelRegistry.DEBUG.remove(platformPlayer);
+            if (playerRegistry.get(uniqueId) != null) {
+                return;
+            }
+            unsubscribe(platformPlayer);
             rcpHost.quit(uniqueId);
         } catch (final Exception ex) {
             logger.error("Could not handle disconnect of a player", ex);
+        }
+
+    }
+
+    private void detach(
+            final @NotNull TrackedPlayerImpl player
+    ) {
+
+        player.markOffline();
+        cancelTask(entityTasks.remove(player));
+        try {
+            storageManager.detachPlayer(player);
+        } catch (final Exception ex) {
+            logger.error("Could not store violation levels on disconnect", ex);
+        }
+
+    }
+
+    private static void unsubscribe(
+            final @NotNull PlatformPlayer player
+    ) {
+
+        BuiltinChannelRegistry.ALERTS.remove(player);
+        BuiltinChannelRegistry.MONITOR.remove(player);
+        BuiltinChannelRegistry.DEBUG.remove(player);
+
+    }
+
+    private void cancelTask(
+            final @Nullable Task task
+    ) {
+
+        if (task == null) {
+            return;
+        }
+        try {
+            task.cancel();
+        } catch (final RuntimeException ex) {
+            logger.warn("Could not cancel player hydration task", ex);
         }
 
     }
@@ -229,6 +273,9 @@ public final class ListenerService implements CoreListenerCallback, ReloadObserv
             final @NotNull UUID playerId
     ) {
 
+        if (closed) {
+            return;
+        }
         final TrackedPlayerImpl player = playerRegistry.get(playerId);
         if (player != null) {
             player.clearTransientState();
@@ -242,6 +289,9 @@ public final class ListenerService implements CoreListenerCallback, ReloadObserv
             final int targetEntityId
     ) {
 
+        if (closed) {
+            return;
+        }
         final TrackedPlayerImpl attacker = playerRegistry.get(attackerId);
         activateCombat(attacker);
         if (attacker != null) {
@@ -258,7 +308,7 @@ public final class ListenerService implements CoreListenerCallback, ReloadObserv
     ) {
 
         final TrackedPlayerImpl player = playerRegistry.get(playerId);
-        if (player != null) {
+        if (player != null && player.online()) {
             rotationProcessor.process(player, yaw, pitch);
         }
 
@@ -266,15 +316,20 @@ public final class ListenerService implements CoreListenerCallback, ReloadObserv
 
     public void close() {
 
-        this.closed = true;
-        for (final Task task : entityTasks.values()) {
-            try {
-                task.cancel();
-            } catch (final Exception ex) {
-                logger.warn("Could not cancel player hydration task", ex);
+        synchronized (this) {
+            if (closed) {
+                return;
+            }
+            this.closed = true;
+        }
+        if (playerRegistry != null) {
+            for (final TrackedPlayerImpl player : playerRegistry) {
+                player.markOffline();
             }
         }
-        entityTasks.clear();
+        for (final TrackedPlayerImpl player : entityTasks.keySet()) {
+            cancelTask(entityTasks.remove(player));
+        }
 
         try {
             rotationProcessor.close();
@@ -342,7 +397,7 @@ public final class ListenerService implements CoreListenerCallback, ReloadObserv
             retry = false;
             nextAttempt = System.nanoTime() + TimeUnit.SECONDS.toNanos(1L);
             storageManager.loadPlayer(entity.uniqueId(), levels).whenComplete((data, failure) -> {
-                if (playerRegistry.get(entity.uniqueId()) != entity) {
+                if (closed || !entity.online() || playerRegistry.get(entity.uniqueId()) != entity) {
                     return;
                 }
                 try {

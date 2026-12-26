@@ -5,12 +5,14 @@ import com.g4vrk.schedula.task.Task;
 import com.g4vrk.schedula.task.TickSchedule;
 import com.g4vrk.schedula.task.scheduler.TaskScheduler;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * Pure-Java scoped scheduler wrapper that cancels every task owned by an extension on {@link #close()}.
@@ -36,7 +38,7 @@ public final class ScopedScheduler implements TaskScheduler<PlatformPlayer>, Aut
     ) {
 
         final ScopedTask task = register(new ScopedTask(runnable, null, schedule.isRepeating()));
-        return attachOrCancel(task, delegate.schedule(task, schedule));
+        return attachOrCancel(task, () -> delegate.schedule(task, schedule));
 
     }
 
@@ -47,7 +49,7 @@ public final class ScopedScheduler implements TaskScheduler<PlatformPlayer>, Aut
     ) {
 
         final ScopedTask task = register(new ScopedTask(null, consumer, schedule.isRepeating()));
-        return attachOrCancel(task, delegate.schedule(task, schedule));
+        return attachOrCancel(task, () -> delegate.schedule(task, schedule));
 
     }
 
@@ -58,7 +60,7 @@ public final class ScopedScheduler implements TaskScheduler<PlatformPlayer>, Aut
     ) {
 
         final ScopedTask task = register(new ScopedTask(runnable, null, schedule.isRepeating()));
-        return attachOrCancel(task, delegate.scheduleAsync(task, schedule));
+        return attachOrCancel(task, () -> delegate.scheduleAsync(task, schedule));
 
     }
 
@@ -69,7 +71,7 @@ public final class ScopedScheduler implements TaskScheduler<PlatformPlayer>, Aut
     ) {
 
         final ScopedTask task = register(new ScopedTask(null, consumer, schedule.isRepeating()));
-        return attachOrCancel(task, delegate.scheduleAsync(task, schedule));
+        return attachOrCancel(task, () -> delegate.scheduleAsync(task, schedule));
 
     }
 
@@ -81,7 +83,7 @@ public final class ScopedScheduler implements TaskScheduler<PlatformPlayer>, Aut
     ) {
 
         final ScopedTask task = register(new ScopedTask(runnable, null, schedule.isRepeating()));
-        return attachOrCancel(task, delegate.scheduleEntity(entityHandle, task, schedule));
+        return attachOrCancel(task, () -> delegate.scheduleEntity(entityHandle, task, schedule));
 
     }
 
@@ -93,7 +95,7 @@ public final class ScopedScheduler implements TaskScheduler<PlatformPlayer>, Aut
     ) {
 
         final ScopedTask task = register(new ScopedTask(null, consumer, schedule.isRepeating()));
-        return attachOrCancel(task, delegate.scheduleEntity(entityHandle, task, schedule));
+        return attachOrCancel(task, () -> delegate.scheduleEntity(entityHandle, task, schedule));
 
     }
 
@@ -115,14 +117,20 @@ public final class ScopedScheduler implements TaskScheduler<PlatformPlayer>, Aut
 
     private @NotNull Task attachOrCancel(
             final @NotNull ScopedTask task,
-            final @NotNull Task underlying
+            final @NotNull Supplier<Task> submit
     ) {
 
         try {
-            task.attach(underlying);
+            task.attach(submit.get());
             return task;
         } catch (final RuntimeException | Error failure) {
-            task.cancel();
+            try {
+                task.cancel();
+            } catch (final RuntimeException cleanup) {
+                if (cleanup != failure) {
+                    failure.addSuppressed(cleanup);
+                }
+            }
             throw failure;
         }
 
@@ -131,26 +139,42 @@ public final class ScopedScheduler implements TaskScheduler<PlatformPlayer>, Aut
     @Override
     public void close() {
 
-        closed.set(true);
+        if (!closed.compareAndSet(false, true)) {
+            return;
+        }
         final List<ScopedTask> running = List.copyOf(tasks);
-        tasks.clear();
+        RuntimeException failure = null;
         for (final ScopedTask task : running) {
-            task.cancel();
+            try {
+                task.cancel();
+            } catch (final RuntimeException ex) {
+                if (failure == null) {
+                    failure = ex;
+                } else if (failure != ex) {
+                    failure.addSuppressed(ex);
+                }
+            }
+        }
+        if (failure != null) {
+            throw failure;
         }
 
     }
 
+    /**
+     * Tracks a submission even when the platform invokes it before returning its task handle.
+     */
     private final class ScopedTask implements Task, Consumer<Task> {
 
-        private final Runnable runnable;
-        private final Consumer<Task> consumer;
+        private final @Nullable Runnable runnable;
+        private final @Nullable Consumer<Task> consumer;
         private final boolean repeating;
-        private volatile Task task;
+        private volatile @Nullable Task task;
         private volatile boolean cancelled;
 
         private ScopedTask(
-                final Runnable runnable,
-                final Consumer<Task> consumer,
+                final @Nullable Runnable runnable,
+                final @Nullable Consumer<Task> consumer,
                 final boolean repeating
         ) {
 
@@ -166,9 +190,7 @@ public final class ScopedScheduler implements TaskScheduler<PlatformPlayer>, Aut
 
             this.task = task;
             if (cancelled || closed.get()) {
-                this.cancelled = true;
-                task.cancel();
-                release();
+                cancel();
             } else if (task.isCancelled()) {
                 release();
             }
@@ -187,7 +209,7 @@ public final class ScopedScheduler implements TaskScheduler<PlatformPlayer>, Aut
             try {
                 if (runnable != null) {
                     runnable.run();
-                } else {
+                } else if (consumer != null) {
                     consumer.accept(this);
                 }
             } catch (final RuntimeException | Error failure) {

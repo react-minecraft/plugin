@@ -13,6 +13,7 @@ import com.g4vrk.react.check.manager.CheckManager;
 import com.g4vrk.react.history.InferenceHistory;
 import com.g4vrk.react.history.entry.InferenceHistoryEntry;
 import com.g4vrk.react.player.rotation.RotationData;
+import com.g4vrk.react.rcp.RCPHost;
 import com.g4vrk.react.statistic.InferenceStatistic;
 import com.g4vrk.react.storage.constant.StorageConstant;
 import com.g4vrk.react.storage.model.PlayerStorageData;
@@ -205,8 +206,9 @@ public final class TrackedPlayerImpl implements TrackedPlayer {
         try {
             rotationData.clear();
             combatActivity.reset();
-            if (React.INSTANCE.rcpHost() != null) {
-                React.INSTANCE.rcpHost().reset(uniqueId);
+            final RCPHost host = React.INSTANCE.rcpHost();
+            if (host != null) {
+                host.reset(uniqueId);
             }
         } finally {
             synchronized (inferenceLock) {
@@ -233,7 +235,7 @@ public final class TrackedPlayerImpl implements TrackedPlayer {
     ) {
 
         synchronized (inferenceLock) {
-            return inferenceResets == 0 && inferenceGeneration == generation;
+            return online && inferenceResets == 0 && inferenceGeneration == generation;
         }
 
     }
@@ -245,7 +247,7 @@ public final class TrackedPlayerImpl implements TrackedPlayer {
 
         final AimAI check;
         synchronized (inferenceLock) {
-            if (inferenceResets != 0 || inferenceGeneration != generation) {
+            if (!online || inferenceResets != 0 || inferenceGeneration != generation) {
                 return;
             }
             check = checkManager.check(AimAI.class);

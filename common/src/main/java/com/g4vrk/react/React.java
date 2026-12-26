@@ -240,6 +240,9 @@ public final class React {
                 logger.error("Failed to start addons and RCP providers", error);
                 return;
             }
+            if (terminated || updates != activeUpdates || extensions != activeExtensions) {
+                return;
+            }
             activeCommands.syncRebootTargets();
             synchronized (this) {
                 if (!terminated && updates == activeUpdates && extensions == activeExtensions) {
@@ -303,9 +306,18 @@ public final class React {
 
     }
 
-    public synchronized void terminate() {
+    public void terminate() {
 
-        this.terminated = true;
+        /*
+         * The extension thread needs this monitor to finish startup.
+         * Release it before waiting for that same thread in extensions.close().
+         */
+        synchronized (this) {
+            if (terminated) {
+                return;
+            }
+            this.terminated = true;
+        }
         logger.info("Terminating the plugin...");
 
         if (extensions != null) {

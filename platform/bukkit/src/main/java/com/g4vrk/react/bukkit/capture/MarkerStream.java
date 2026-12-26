@@ -1,5 +1,6 @@
 package com.g4vrk.react.bukkit.capture;
 
+import com.g4vrk.react.api.rcp.capture.CaptureSignal;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.function.IntConsumer;
@@ -14,8 +15,6 @@ final class MarkerStream {
     private final IntConsumer sender;
 
     private boolean stalled;
-    private boolean scheduled;
-    private int scheduledReason;
 
     MarkerStream(
             final @NotNull ConnectionCapture capture,
@@ -35,32 +34,9 @@ final class MarkerStream {
 
     }
 
-    /**
-     * Asks for a marker after the packet being sent.
-     *
-     * @return whether {@link #sendScheduled()} has to be called once that packet is out
-     */
-    boolean schedule(
-            final int reason
-    ) {
+    boolean eventEnabled() {
 
-        if (!capture.recording() || !capture.active() || scheduled) {
-            return false;
-        }
-        scheduled = true;
-        scheduledReason = reason;
-        return true;
-
-    }
-
-    void sendScheduled() {
-
-        if (scheduled) {
-            scheduled = false;
-            if (capture.recording()) {
-                send(scheduledReason);
-            }
-        }
+        return capture.active() && (capture.baseSignals() & CaptureSignal.EVENT_MARKER) != 0L;
 
     }
 
@@ -68,6 +44,9 @@ final class MarkerStream {
             final int reason
     ) {
 
+        if (!capture.recording() || (capture.baseSignals() & CaptureSignal.MARKER) == 0L) {
+            return;
+        }
         final int number = clock.next();
         if (number == 0) {
             if (!stalled) {

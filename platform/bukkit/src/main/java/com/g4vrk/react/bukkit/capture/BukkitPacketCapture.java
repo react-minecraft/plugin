@@ -26,7 +26,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * The {@link PacketCapture} of Bukkit servers. Without a subscriber it registers no packet
@@ -44,8 +43,8 @@ public final class BukkitPacketCapture implements PacketCapture {
     private final Map<User, ConnectionDriver> drivers = new ConcurrentHashMap<>();
     private final List<Subscription> subscriptions = new CopyOnWriteArrayList<>();
     private final Map<String, Long> logged = new ConcurrentHashMap<>();
-    private final AtomicLong connections = new AtomicLong();
 
+    private long connections;
     private volatile @Nullable CaptureRequest request;
     private @Nullable PacketListenerCommon registered;
     private boolean closed;
@@ -115,8 +114,7 @@ public final class BukkitPacketCapture implements PacketCapture {
             final @Nullable Object player
     ) {
 
-        final CaptureRequest wanted = request;
-        if (wanted == null || user == null) {
+        if (request == null || user == null) {
             return null;
         }
         ConnectionDriver driver = drivers.get(user);
@@ -125,8 +123,17 @@ public final class BukkitPacketCapture implements PacketCapture {
             if (uuid == null || !(user.getChannel() instanceof Channel channel) || !channel.eventLoop().inEventLoop()) {
                 return null;
             }
-            driver = ConnectionDriver.open(this, user, channel, uuid, connections.incrementAndGet(), wanted);
-            drivers.put(user, driver);
+            synchronized (this) {
+                final CaptureRequest wanted = request;
+                if (wanted == null || !channel.isActive()) {
+                    return null;
+                }
+                driver = ConnectionDriver.open(this, user, channel, uuid, ++connections, wanted);
+                if (driver == null) {
+                    return null;
+                }
+                drivers.put(user, driver);
+            }
         }
         if (driver.ignored() || !driver.inEventLoop()) {
             return null;
@@ -219,6 +226,11 @@ public final class BukkitPacketCapture implements PacketCapture {
         combine();
         if (subscriptions.isEmpty()) {
             unregister();
+            drivers.forEach((user, driver) -> {
+                if (driver.ignored() && drivers.remove(user, driver)) {
+                    driver.shutdown();
+                }
+            });
         }
 
     }

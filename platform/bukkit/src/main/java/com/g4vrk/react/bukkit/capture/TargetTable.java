@@ -23,13 +23,15 @@ final class TargetTable {
     private final Map<Integer, Target> targets = new HashMap<>();
     private final List<Target> selection = new ArrayList<>();
 
-    void add(
+    boolean add(
             final @NotNull Target target
     ) {
 
-        if (targets.size() < MAX_TRACKED || targets.containsKey(target.id)) {
-            targets.put(target.id, target);
+        if (targets.size() >= MAX_TRACKED && !targets.containsKey(target.id)) {
+            return false;
         }
+        targets.put(target.id, target);
+        return true;
 
     }
 
@@ -93,8 +95,8 @@ final class TargetTable {
     }
 
     /**
-     * The targets a segment holds: the attacked one and close crystals always, filled up with
-     * the nearest others.
+     * The attacked target takes priority over close crystals when the selection is full.
+     * The remaining slots go to the nearest others.
      *
      * @param x        player position
      * @param y        player position
@@ -121,13 +123,19 @@ final class TargetTable {
             }
         }
         selection.sort((first, second) -> {
+            final int attack = Boolean.compare(second.id == attacked, first.id == attacked);
+            if (attack != 0) {
+                return attack;
+            }
             final double left = first.distanceSquared(x, y, z);
             final double right = second.distanceSquared(x, y, z);
             final int priority = Boolean.compare(forced(second, right, attacked), forced(first, left, attacked));
             return priority != 0 ? priority : Double.compare(left, right);
         });
         final int size = Math.min(selection.size(), Math.min(MAX_SELECTED, Math.max(NEAREST, forced)));
-        selection.subList(size, selection.size()).clear();
+        if (size < selection.size()) {
+            selection.subList(size, selection.size()).clear();
+        }
         return selection;
 
     }

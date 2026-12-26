@@ -15,12 +15,14 @@ import com.github.retrooper.packetevents.protocol.player.User;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPing;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerWindowConfirmation;
 import io.netty.channel.Channel;
+import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelPipeline;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.IntConsumer;
@@ -48,8 +50,9 @@ final class ConnectionDriver {
     private final IntConsumer replies;
 
     private volatile boolean closed;
+    private @Nullable ChannelFutureListener disconnect;
     private @Nullable ScheduledFuture<?> timer;
-    private @Nullable MarkerFilter filter;
+    private final @Nullable MarkerFilter filter;
     private @Nullable Player player;
     private @Nullable RCPPlayer recorded;
     private @Nullable String worldName;
@@ -59,7 +62,7 @@ final class ConnectionDriver {
     private boolean stale;
     private boolean regionPending;
     private boolean regionDue = true;
-    private int worlds;
+    private long regionRead;
     private long regionAt = System.nanoTime() - REGION_PERIOD;
     private long snapshotAt = System.nanoTime() - SNAPSHOT_AGE;
     private long anchorAt = System.nanoTime() - ANCHOR_MEMORY;
@@ -101,7 +104,7 @@ final class ConnectionDriver {
 
     }
 
-    static @NotNull ConnectionDriver open(
+    static @Nullable ConnectionDriver open(
             final @NotNull BukkitPacketCapture owner,
             final @NotNull User user,
             final @NotNull Channel channel,
@@ -113,14 +116,21 @@ final class ConnectionDriver {
         final ConnectionDriver driver = new ConnectionDriver(owner, user, channel, uuid, connection);
         driver.capture.record(false, request);
         if (driver.ignored) {
-            channel.closeFuture().addListener(future -> owner.forget(user, driver));
+            driver.disconnect = future -> owner.forget(user, driver);
+            channel.closeFuture().addListener(driver.disconnect);
         } else {
-            driver.timer = channel.eventLoop().scheduleAtFixedRate(
-                    driver::tick,
-                    TICK_MILLIS,
-                    TICK_MILLIS,
-                    TimeUnit.MILLISECONDS
-            );
+            try {
+                driver.timer = channel.eventLoop().scheduleAtFixedRate(
+                        driver::tick,
+                        TICK_MILLIS,
+                        TICK_MILLIS,
+                        TimeUnit.MILLISECONDS
+                );
+            } catch (final RejectedExecutionException failure) {
+                driver.shutdown();
+                owner.failed("capture timer", failure);
+                return null;
+            }
         }
         return driver;
 
@@ -239,8 +249,10 @@ final class ConnectionDriver {
             reason = ConnectionCapture.WORLD_CHANGE;
         }
         worldName = name;
-        worlds++;
+        invalidateRegion();
         stale = false;
+        snapshotAt = System.nanoTime() - SNAPSHOT_AGE;
+        anchorAt = System.nanoTime() - ANCHOR_MEMORY;
         capture.world(dimension, bottom, height, reason);
 
     }
@@ -280,13 +292,14 @@ final class ConnectionDriver {
     }
 
     /**
-     * Sends the scheduled marker after the packet of the event is written.
+     * Keeps the reason with its packet even when several writes complete in one flush.
      */
     void markAfter(
-            final @NotNull PacketSendEvent event
+            final @NotNull PacketSendEvent event,
+            final int reason
     ) {
 
-        event.getTasksAfterSend().add(() -> channel.eventLoop().execute(this::sendScheduled));
+        event.getTasksAfterSend().add(() -> channel.eventLoop().execute(() -> sendScheduled(reason)));
 
     }
 
@@ -297,6 +310,9 @@ final class ConnectionDriver {
 
         closed = true;
         cancel();
+        if (disconnect != null) {
+            channel.closeFuture().removeListener(disconnect);
+        }
         final MarkerFilter installed = filter;
         if (installed != null && channel.pipeline().context(installed) != null) {
             channel.pipeline().remove(installed);
@@ -304,10 +320,12 @@ final class ConnectionDriver {
 
     }
 
-    private void sendScheduled() {
+    private void sendScheduled(
+            final int reason
+    ) {
 
-        if (!closed && channel.isActive() && user.getEncoderState() == ConnectionState.PLAY) {
-            capture.markers().sendScheduled();
+        if (!closed && channel.isActive() && user.getEncoderState() == ConnectionState.PLAY && capture.active()) {
+            capture.markers().send(reason);
         }
 
     }
@@ -358,6 +376,9 @@ final class ConnectionDriver {
             final boolean enabled = current != null && current.checked()
                     && user.getDecoderState() == ConnectionState.PLAY
                     && user.getEncoderState() == ConnectionState.PLAY;
+            if (!enabled && capture.recording()) {
+                invalidateRegion();
+            }
             capture.record(enabled, request);
             if (enabled) {
                 capture.tick();
@@ -385,17 +406,17 @@ final class ConnectionDriver {
 
         closed = true;
         cancel();
-        capture.record(false, capture.request());
+        owner.forget(user, this);
         final MarkerFilter installed = filter;
         if (installed != null) {
             installed.detach(replies);
+            final ChannelPipeline pipeline = channel.pipeline();
             channel.eventLoop().schedule(() -> {
-                if (installed.idle() && channel.pipeline().context(installed) != null) {
-                    channel.pipeline().remove(installed);
+                if (installed.idle() && pipeline.context(installed) != null) {
+                    pipeline.remove(installed);
                 }
             }, FILTER_LINGER_SECONDS, TimeUnit.SECONDS);
         }
-        owner.forget(user, this);
 
     }
 
@@ -424,10 +445,14 @@ final class ConnectionDriver {
                     ? PacketType.Play.Client.PONG
                     : PacketType.Play.Client.WINDOW_CONFIRMATION;
             final int packetId = reply.getId(user.getClientVersion());
+            if (packetId < 0) {
+                return null;
+            }
+            final User connectionUser = user;
             final MarkerFilter created = new MarkerFilter(
                     packetId,
                     new MarkerClock(wide),
-                    () -> user.getDecoderState() == ConnectionState.PLAY
+                    () -> connectionUser.getDecoderState() == ConnectionState.PLAY
             );
             pipeline.addBefore(PacketEvents.DECODER_NAME, MarkerFilter.NAME, created);
             return created;
@@ -438,10 +463,18 @@ final class ConnectionDriver {
 
     }
 
+    private void invalidateRegion() {
+
+        regionRead++;
+        regionPending = false;
+        regionDue = true;
+
+    }
+
     private void readRegion() {
 
         final Player target = player;
-        if (target == null || !capture.active()) {
+        if (closed || target == null || !capture.active()) {
             return;
         }
         final long now = System.nanoTime();
@@ -455,10 +488,13 @@ final class ConnectionDriver {
         regionPending = true;
         regionAt = now;
         final boolean blocks = wantsBlocks(now);
-        final int generation = worlds;
+        final long generation = ++regionRead;
         final int bottom = capture.bottom();
         final int height = capture.height();
         owner.onRegion(target, () -> {
+            if (closed) {
+                return;
+            }
             final RegionRead read = RegionRead.of(target, blocks, bottom, height);
             channel.eventLoop().execute(() -> apply(generation, read));
         });
@@ -494,19 +530,19 @@ final class ConnectionDriver {
     }
 
     private void apply(
-            final int generation,
+            final long generation,
             final @NotNull RegionRead read
     ) {
 
-        regionPending = false;
-        if (closed || !capture.recording()) {
+        if (closed || generation != regionRead || !capture.recording()) {
             return;
         }
+        regionPending = false;
         main = read.main();
         off = read.off();
         capture.held(0, read.main());
         capture.held(1, read.off());
-        if (generation != worlds) {
+        if (!capture.request().blocks()) {
             return;
         }
         if (read.blocked()) {

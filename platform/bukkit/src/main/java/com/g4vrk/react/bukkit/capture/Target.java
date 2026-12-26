@@ -10,6 +10,7 @@ final class Target {
     final int id;
     final String type;
     final boolean crystal;
+    final boolean mob;
 
     double x;
     double y;
@@ -26,12 +27,14 @@ final class Target {
     Target(
             final int id,
             final @NotNull String type,
-            final boolean crystal
+            final boolean crystal,
+            final boolean mob
     ) {
 
         this.id = id;
         this.type = type;
         this.crystal = crystal;
+        this.mob = mob;
 
     }
 

@@ -196,17 +196,17 @@ final class OutboundRecorder {
 
         final ConnectionCapture capture = driver.capture();
         final boolean crystal = type == EntityTypes.END_CRYSTAL;
-        final boolean wanted = crystal || type == EntityTypes.PLAYER || type == EntityTypes.MANNEQUIN
-                || capture.request().mobs() && EntityTypes.isTypeInstanceOf(type, EntityTypes.LIVINGENTITY);
+        final boolean mob = !crystal && type != EntityTypes.PLAYER && type != EntityTypes.MANNEQUIN;
+        final boolean wanted = !mob || capture.request().mobs() && EntityTypes.isTypeInstanceOf(type, EntityTypes.LIVINGENTITY);
         if (!wanted || driver.self(entity) || !capture.finite(position.getX(), position.getY(), position.getZ())) {
             return;
         }
-        final Target target = new Target(entity, type.getName().toString(), crystal);
+        final Target target = new Target(entity, type.getName().toString(), crystal, mob);
         target.x = position.getX();
         target.y = position.getY();
         target.z = position.getZ();
         if (capture.spawn(target)) {
-            driver.markAfter(event);
+            driver.markAfter(event, ConnectionCapture.MARKER_SPAWN);
         }
 
     }
@@ -345,7 +345,7 @@ final class OutboundRecorder {
         final int entity = buffer.getInt(index);
         final int status = buffer.getByte(index + 4) & 0xFF;
         if (driver.capture().status(entity, driver.self(entity), status)) {
-            driver.markAfter(event);
+            driver.markAfter(event, ConnectionCapture.MARKER_TOTEM);
         }
 
     }
@@ -403,18 +403,24 @@ final class OutboundRecorder {
             final int id
     ) {
 
+        final ConnectionCapture capture = driver.capture();
+        final BlockSnapshot volume = capture.volume();
+        final boolean inside = capture.active() && volume != null && volume.contains(x, y, z);
+        final boolean nearby = capture.distanceSquared(x + 0.5D, y + 0.5D, z + 0.5D) <= TargetTable.RANGE * TargetTable.RANGE;
+        if (!inside && !nearby) {
+            return;
+        }
         final WrappedBlockState state = WrappedBlockState.getByGlobalId(
                 PacketEvents.getAPI().getServerManager().getVersion().toClientVersion(),
                 id,
                 false
         );
-        final ConnectionCapture capture = driver.capture();
-        final double range = TargetTable.RANGE;
-        if (state.getType() == StateTypes.RESPAWN_ANCHOR
-                && capture.distanceSquared(x + 0.5D, y + 0.5D, z + 0.5D) <= range * range) {
+        if (nearby && state.getType() == StateTypes.RESPAWN_ANCHOR) {
             driver.anchorSeen();
         }
-        capture.blockChange(x, y, z, BlockSnapshot.canonical(state.toString()));
+        if (inside) {
+            capture.blockChange(x, y, z, BlockSnapshot.canonical(state.toString()));
+        }
 
     }
 

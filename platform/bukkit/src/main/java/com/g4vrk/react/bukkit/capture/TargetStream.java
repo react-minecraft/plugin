@@ -40,6 +40,20 @@ final class TargetStream {
 
     }
 
+    void dropMobs() {
+
+        table.all().removeIf(target -> {
+            if (!target.mob) {
+                return false;
+            }
+            if (target.index >= 0) {
+                removed(target, 1);
+            }
+            return true;
+        });
+
+    }
+
     /**
      * Forgets the indexes of the previous segment and assigns them to the first targets of
      * the next one.
@@ -185,6 +199,10 @@ final class TargetStream {
     ) {
 
         if (nextIndex >= INDEX_LIMIT) {
+            if (nextIndex == INDEX_LIMIT) {
+                nextIndex++;
+                capture.gap(GapReason.OVERFLOW, 1);
+            }
             return;
         }
         target.index = nextIndex++;

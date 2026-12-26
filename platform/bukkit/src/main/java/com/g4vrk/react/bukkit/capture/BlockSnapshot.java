@@ -60,31 +60,43 @@ record BlockSnapshot(
         final Map<BlockData, Integer> numbers = new HashMap<>();
         final byte[] cells = new byte[WIDTH * HEIGHT * WIDTH];
         palette.add(UNKNOWN);
-        int outside = 0;
+        if (minY < bottom || minY + HEIGHT > bottom + height) {
+            palette.add(OUTSIDE);
+        }
+
+        final int firstChunkX = minX >> 4;
+        final int firstChunkZ = minZ >> 4;
+        final int columns = ((minX + WIDTH - 1) >> 4) - firstChunkX + 1;
+        final int rows = ((minZ + WIDTH - 1) >> 4) - firstChunkZ + 1;
+        final boolean[] loaded = new boolean[columns * rows];
+        for (int row = 0; row < rows; row++) {
+            for (int column = 0; column < columns; column++) {
+                loaded[row * columns + column] = world.isChunkLoaded(firstChunkX + column, firstChunkZ + row);
+            }
+        }
 
         for (int y = 0; y < HEIGHT; y++) {
             for (int z = 0; z < WIDTH; z++) {
+                final int row = ((minZ + z) >> 4) - firstChunkZ;
                 for (int x = 0; x < WIDTH; x++) {
                     final int cell = (y * WIDTH + z) * WIDTH + x;
                     final int blockY = minY + y;
                     if (blockY < bottom || blockY >= bottom + height) {
-                        if (outside == 0) {
-                            outside = palette.size();
-                            palette.add(OUTSIDE);
-                        }
-                        cells[cell] = (byte) outside;
+                        cells[cell] = 1;
                         continue;
                     }
-                    if (!world.isChunkLoaded((minX + x) >> 4, (minZ + z) >> 4)) {
+                    final int column = ((minX + x) >> 4) - firstChunkX;
+                    if (!loaded[row * columns + column]) {
                         continue;
                     }
                     final BlockData data = world.getBlockAt(minX + x, blockY, minZ + z).getBlockData();
                     Integer number = numbers.get(data);
                     if (number == null) {
-                        number = palette.size() < 256 ? palette.size() : 0;
-                        if (number != 0) {
-                            palette.add(canonical(data.getAsString()));
+                        if (palette.size() >= 256) {
+                            continue;
                         }
+                        number = palette.size();
+                        palette.add(canonical(data.getAsString()));
                         numbers.put(data, number);
                     }
                     cells[cell] = number.byteValue();

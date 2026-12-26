@@ -29,13 +29,29 @@ class TargetTableTest {
 
     }
 
+    @Test
+    void keepsAttackedTargetWhenCloseCrystalsFillSelection() {
+
+        final TargetTable table = new TargetTable();
+        for (int id = 1; id <= TargetTable.MAX_SELECTED; id++) {
+            table.add(target(id, true, 1.0D));
+        }
+        final Target attacked = target(100, false, 8.0D);
+        table.add(attacked);
+
+        final List<Target> selected = table.select(0.0D, 0.0D, 0.0D, attacked.id);
+        assertEquals(TargetTable.MAX_SELECTED, selected.size());
+        assertTrue(selected.contains(attacked));
+
+    }
+
     private static @NotNull Target target(
             final int id,
             final boolean crystal,
             final double x
     ) {
 
-        final Target target = new Target(id, "minecraft:player", crystal);
+        final Target target = new Target(id, "minecraft:player", crystal, false);
         target.x = x;
         return target;
 

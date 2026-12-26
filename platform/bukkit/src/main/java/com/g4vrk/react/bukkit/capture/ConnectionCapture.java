@@ -60,6 +60,7 @@ final class ConnectionCapture {
     private int segmentIndex;
     private int ticks;
     private int flags;
+    private long segmentSignals;
     private long segmentStart;
     private @Nullable String dimension;
     private int bottom;
@@ -192,7 +193,18 @@ final class ConnectionCapture {
             final @NotNull CaptureRequest wanted
     ) {
 
-        request = wanted;
+        if (request != wanted) {
+            if (request.mobs() && !wanted.mobs()) {
+                targets.dropMobs();
+            }
+            if (!wanted.blocks()) {
+                volume = null;
+            }
+            request = wanted;
+            if (enabled && recording) {
+                segmentSignals |= signals();
+            }
+        }
         if (enabled && !recording) {
             recording = true;
             startSegment();
@@ -245,7 +257,7 @@ final class ConnectionCapture {
                 Duration.ofNanos((now - segmentStart) * NANOS_PER_UNIT),
                 ticks,
                 flags,
-                signals(),
+                segmentSignals,
                 serverProtocol,
                 clientProtocol,
                 writer.bytes()
@@ -255,7 +267,7 @@ final class ConnectionCapture {
 
     /**
      * Starts an event if the current segment takes it. While nothing is around only movement,
-     * teleports, the world, marker replies and gaps are recorded.
+     * teleports, the world, bundle boundaries, marker replies and gaps are recorded.
      *
      * @param kind      the event kind
      * @param cancelled whether another listener cancelled the packet
@@ -267,7 +279,8 @@ final class ConnectionCapture {
     ) {
 
         if (!recording || !active && kind != EventKind.MOVEMENT && kind != EventKind.TELEPORT
-                && kind != EventKind.WORLD && kind != EventKind.MARKER_ACKED && kind != EventKind.GAP) {
+                && kind != EventKind.WORLD && kind != EventKind.BUNDLE
+                && kind != EventKind.MARKER_ACKED && kind != EventKind.GAP) {
             return null;
         }
         return writer.begin(cancelled ? kind | EventKind.CANCELLED : kind, time()) ? writer : null;
@@ -391,7 +404,7 @@ final class ConnectionCapture {
         if (out != null) {
             out.u8(self ? SELF_INDEX : target.index).u8(status).end();
         }
-        return self && status == TOTEM_STATUS && markers.schedule(MARKER_TOTEM);
+        return status == TOTEM_STATUS && markers.eventEnabled();
 
     }
 
@@ -402,7 +415,13 @@ final class ConnectionCapture {
             final @NotNull Target target
     ) {
 
-        targets.table().add(target);
+        if (targets.get(target.id) != null) {
+            destroy(target.id);
+        }
+        if (!targets.table().add(target)) {
+            gap(GapReason.OVERFLOW, 1);
+            return false;
+        }
         if (!recording || distanceSquared(target.x, target.y, target.z) > TargetTable.RANGE * TargetTable.RANGE) {
             return false;
         }
@@ -411,7 +430,7 @@ final class ConnectionCapture {
             return false;
         }
         flags |= CaptureSegment.CRYSTAL;
-        return markers.schedule(MARKER_SPAWN);
+        return markers.eventEnabled();
 
     }
 
@@ -487,6 +506,9 @@ final class ConnectionCapture {
             final @NotNull BlockSnapshot snapshot
     ) {
 
+        if (!request.blocks()) {
+            return;
+        }
         final SegmentWriter out = open(EventKind.BLOCK_SNAPSHOT, false);
         if (out == null) {
             return;
@@ -517,10 +539,12 @@ final class ConnectionCapture {
 
     private void refresh() {
 
+        if (!recording) {
+            return;
+        }
         final boolean attacking = time() - attackedAt < ATTACK_WINDOW;
         final boolean next = attacking || positionKnown && targets.table().nearby(x, y, z);
-        if (!recording) {
-            active = false;
+        if (!active && !next) {
             return;
         }
         active |= next;
@@ -533,6 +557,7 @@ final class ConnectionCapture {
 
         writer.reset();
         flags = 0;
+        segmentSignals = signals();
         ticks = 0;
         segmentStart = time();
         final boolean attacking = segmentStart - attackedAt < ATTACK_WINDOW;

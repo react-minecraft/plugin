@@ -2,6 +2,7 @@ package com.g4vrk.react.bukkit.capture;
 
 import com.g4vrk.react.api.rcp.capture.CaptureRequest;
 import com.g4vrk.react.api.rcp.capture.CaptureSegment;
+import com.g4vrk.react.api.rcp.capture.CaptureSignal;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ConnectionCaptureTest {
@@ -20,16 +22,137 @@ class ConnectionCaptureTest {
     private final List<CaptureSegment> segments = new ArrayList<>();
     private final List<Integer> markers = new ArrayList<>();
     private final MarkerClock clock = new MarkerClock(true);
-    private final ConnectionCapture capture = new ConnectionCapture(
-            7L,
-            754,
-            754,
-            0L,
-            clock,
-            nanos::get,
-            markers::add,
-            segments::add
-    );
+    private final ConnectionCapture capture = capture(CaptureSignal.MARKER | CaptureSignal.EVENT_MARKER);
+
+    private @NotNull ConnectionCapture capture(
+            final long signals
+    ) {
+
+        return new ConnectionCapture(
+                7L,
+                754,
+                754,
+                signals,
+                clock,
+                nanos::get,
+                markers::add,
+                segments::add
+        );
+
+    }
+
+    @Test
+    void missingFilterDisablesEventAndTickMarkers() {
+
+        final ConnectionCapture unfiltered = capture(0L);
+        unfiltered.record(true, REQUEST);
+        unfiltered.movement(false, true, 0.5D, 64.0D, 0.5D, false, 0.0F, 0.0F, true, false);
+        assertFalse(unfiltered.spawn(target(5, "minecraft:end_crystal", true, 2.0D)));
+        assertFalse(unfiltered.status(1, true, 35));
+        unfiltered.tick();
+
+        assertTrue(unfiltered.active());
+        assertTrue(markers.isEmpty());
+        assertEquals(0, clock.lastSent());
+
+    }
+
+    @Test
+    void keepsBothMarkersBeforeTheFirstWriteCompletes() {
+
+        capture.record(true, REQUEST);
+        capture.movement(false, true, 0.5D, 64.0D, 0.5D, false, 0.0F, 0.0F, true, false);
+        capture.spawn(target(6, "minecraft:player", false, 3.0D));
+        assertTrue(capture.spawn(target(5, "minecraft:end_crystal", true, 2.0D)));
+        assertTrue(capture.status(6, false, 35));
+        capture.markers().send(ConnectionCapture.MARKER_SPAWN);
+        capture.markers().send(ConnectionCapture.MARKER_TOTEM);
+        capture.finish();
+
+        final List<SegmentDecoder.Event> events = SegmentDecoder.decode(segments.get(0));
+        assertEquals(List.of(1, ConnectionCapture.MARKER_SPAWN), events.get(events.size() - 2).fields());
+        assertEquals(List.of(2, ConnectionCapture.MARKER_TOTEM), events.get(events.size() - 1).fields());
+
+    }
+
+    @Test
+    void bundleOpeningPrecedesActivationAndReusedIdReplacesTarget() {
+
+        capture.record(true, REQUEST);
+        capture.movement(false, true, 0.5D, 64.0D, 0.5D, false, 0.0F, 0.0F, true, false);
+        capture.bundle();
+        capture.spawn(target(5, "minecraft:player", false, 2.0D));
+        capture.spawn(target(5, "minecraft:end_crystal", true, 3.0D));
+        capture.bundle();
+        capture.finish();
+
+        final List<SegmentDecoder.Event> events = SegmentDecoder.decode(segments.get(0));
+        assertEquals(List.of(
+                EventKind.ANCHOR, EventKind.MOVEMENT, EventKind.BUNDLE, EventKind.TARGET_APPEARED,
+                EventKind.TARGET_REMOVED, EventKind.TARGET_APPEARED, EventKind.BUNDLE
+        ), events.stream().map(SegmentDecoder.Event::kind).toList());
+        assertEquals(List.of(0, 5, 0), events.get(4).fields());
+
+    }
+
+    @Test
+    void disabledBlocksDiscardVolumeAndLateSnapshot() {
+
+        capture.record(true, REQUEST);
+        capture.attack(false, 5);
+        final BlockSnapshot snapshot = new BlockSnapshot(-8, 60, -8, List.of("unknown", "minecraft:stone"), cells());
+        capture.blocks(snapshot);
+        capture.record(true, new CaptureRequest(false, false));
+        capture.blocks(snapshot);
+        capture.blockChange(0, 64, 0, "minecraft:air");
+        capture.finish();
+
+        final List<SegmentDecoder.Event> events = SegmentDecoder.decode(segments.get(0));
+        assertEquals(1L, events.stream().filter(event -> event.kind() == EventKind.BLOCK_SNAPSHOT).count());
+        assertTrue(events.stream().noneMatch(event -> event.kind() == EventKind.BLOCK_CHANGE));
+        assertEquals(CaptureSignal.BLOCK_SNAPSHOT, segments.get(0).signals() & CaptureSignal.BLOCK_SNAPSHOT);
+
+    }
+
+    @Test
+    void disablingMobsRemovesOnlyOptionalTargets() {
+
+        capture.record(true, new CaptureRequest(true, false));
+        capture.movement(false, true, 0.5D, 64.0D, 0.5D, false, 0.0F, 0.0F, true, false);
+        capture.spawn(target(5, "minecraft:player", false, 2.0D));
+        final Target mob = new Target(6, "minecraft:zombie", false, true);
+        mob.y = 64.0D;
+        capture.spawn(mob);
+        capture.record(true, REQUEST);
+        capture.finish();
+
+        final List<SegmentDecoder.Event> events = SegmentDecoder.decode(segments.get(0));
+        final SegmentDecoder.Event removal = events.get(events.size() - 1);
+        assertEquals(EventKind.TARGET_REMOVED, removal.kind());
+        assertEquals(List.of(1, 6, 1), removal.fields());
+        assertEquals(1, capture.targets().table().all().size());
+        assertEquals(CaptureSignal.MOB, segments.get(0).signals() & CaptureSignal.MOB);
+
+    }
+
+    @Test
+    void exhaustedTargetIndexesReportOneGap() {
+
+        capture.record(true, REQUEST);
+        capture.movement(false, true, 0.5D, 64.0D, 0.5D, false, 0.0F, 0.0F, true, false);
+        for (int id = 1; id <= 256; id++) {
+            capture.spawn(target(id, "minecraft:player", false, 2.0D));
+            capture.destroy(id);
+        }
+        capture.tick();
+        capture.finish();
+
+        final List<SegmentDecoder.Event> events = SegmentDecoder.decode(segments.get(0));
+        assertEquals(255L, events.stream().filter(event -> event.kind() == EventKind.TARGET_APPEARED).count());
+        assertEquals(1L, events.stream().filter(event -> event.kind() == EventKind.GAP).count());
+        assertEquals(CaptureSegment.GAP, segments.get(0).flags() & CaptureSegment.GAP);
+
+    }
 
     @Test
     void writesAndReadsEveryKind() {
@@ -38,7 +161,7 @@ class ConnectionCaptureTest {
         capture.world("minecraft:overworld", 0, 256, ConnectionCapture.WORLD_JOIN);
         capture.movement(false, true, 0.5D, 64.0D, 0.5D, true, 10.0F, 20.0F, true, false);
         assertTrue(capture.spawn(target(5, "minecraft:end_crystal", true, 2.0D)));
-        capture.markers().sendScheduled();
+        capture.markers().send(ConnectionCapture.MARKER_SPAWN);
         capture.tick();
         capture.markers().reply(clock.reply(markers.get(0)));
 
@@ -211,7 +334,7 @@ class ConnectionCaptureTest {
             final double x
     ) {
 
-        final Target target = new Target(id, type, crystal);
+        final Target target = new Target(id, type, crystal, false);
         target.x = x;
         target.y = 64.0D;
         target.z = 0.5D;

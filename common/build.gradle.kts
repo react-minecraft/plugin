@@ -23,6 +23,7 @@ dependencies {
     api(project(":api"))
 
     compileOnly("com.google.guava:guava:31.1-jre")
+    testImplementation("com.google.guava:guava:31.1-jre")
     compileOnly("com.google.code.gson:gson:2.8.9")
     compileOnly("net.kyori:adventure-text-serializer-legacy:4.10.0")
     compileOnly(libs.adventure.api)

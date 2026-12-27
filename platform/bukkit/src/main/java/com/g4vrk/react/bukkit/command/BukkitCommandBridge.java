@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
@@ -55,6 +56,7 @@ public final class BukkitCommandBridge implements PlatformCommandBridge {
     private final BukkitCommandTreeRefresh treeRefresh;
     private final CommandSendDrain sendDrain;
     private final SilentCommandInsert silentInsert;
+    private final CountDownLatch serverTicking = new CountDownLatch(1);
 
     public BukkitCommandBridge(
             final @NotNull Plugin plugin,
@@ -93,6 +95,7 @@ public final class BukkitCommandBridge implements PlatformCommandBridge {
         if (legacy != null) {
             this.registerCompletions(legacy);
         }
+        scheduler.schedule(this.serverTicking::countDown, TickSchedule.instant());
 
     }
 
@@ -205,7 +208,7 @@ public final class BukkitCommandBridge implements PlatformCommandBridge {
             throw stopped;
         }
         try {
-            task.get(10L, TimeUnit.SECONDS);
+            this.awaitServerThread(task);
         } catch (final InterruptedException interrupted) {
             task.cancel(false);
             Thread.currentThread().interrupt();
@@ -219,6 +222,22 @@ public final class BukkitCommandBridge implements PlatformCommandBridge {
             task.cancel(false);
             throw new IllegalStateException("Timed out waiting for server thread command tree mutation", timeout);
         }
+
+    }
+
+    private void awaitServerThread(
+            final @NotNull FutureTask<Void> task
+    ) throws InterruptedException, ExecutionException, TimeoutException {
+
+        /*
+         * Scheduled tasks do not run until every plugin has enabled, so the time a server
+         * spends starting must not count against the mutation timeout.
+         */
+        boolean ticking = false;
+        while (!ticking && this.plugin.isEnabled()) {
+            ticking = this.serverTicking.await(1L, TimeUnit.SECONDS);
+        }
+        task.get(10L, TimeUnit.SECONDS);
 
     }
 
